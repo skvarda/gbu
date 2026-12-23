@@ -8,6 +8,7 @@
   "homepage": "https://github.com/skvarda/gbu",
   "repository": "https://github.com/skvarda/gbu",
   "license": "MIT",
+  "icon": "./assets/icon.png",
   "keywords": [
     "agent-skills",
     "brainstorming",

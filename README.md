@@ -23,6 +23,8 @@ Good tries to vote for itself. Python rejects the ballot. The corrected vote spl
 
 **Live local run** · Ollama with `qwen4`; [read the full output](docs/live-example.md).
 
+Its sharpest turn is using the janitorial supply invoice as an anonymous 2am census. Blind openings keep the first pitch from anchoring the others, and rival-only votes make every voice weigh an alternative before the Narrator writes the decision. This is the design rationale, not a measured advantage; Sean can add a real single-shot comparison run later.
+
 ## Why give the first idea a head start?
 
 Put three agents in one thread and the first decent answer can become the plan. By the third “great point,” everyone’s polishing it. What would the other two have said if they’d never seen it?
@@ -59,6 +61,8 @@ pipx install git+https://github.com/skvarda/gbu.git
 gbu --dry-run --out demo.md
 cat demo.md
 ```
+
+Feed the room existing `.md` and `.txt` notes with `--context-dir ./notes` so it knows your context.
 
 <details>
 <summary>Install with uv or clone the source</summary>

@@ -16,6 +16,8 @@ python -m pytest -q
 python -m gbu --dry-run --out demo.md
 ```
 
+For the Claude Code plugin manifests, run `claude plugin validate .`.
+
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The tests and demo use no live model or credentials.
 
 ## Issues and pull requests

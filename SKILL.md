@@ -7,6 +7,10 @@ description: Run Good, Bad, and Ugly when someone asks for GBU or wants three cr
 
 Run one three-way standoff on the supplied brief. If the brief is missing, ask what to decide. Return one `gbu.md`. The decision is a proposal. Do not carry it out.
 
+## Quick context scan
+
+Before setting the Stage, if tools are available, do a quick read-only scan of the workspace and any files the user pointed at: top-level layout, README and relevant `.md` or `.txt` notes. Share relevant context and constraints equally with G, B and U. Do not write config files or run a multi-step onboarding wizard. Ask one concise clarifying question only if the brief or a hard constraint is missing; otherwise start.
+
 ## Choose the execution mode
 
 - **With tools**, spawn G, B and U in separate fresh contexts or make three independent model calls. Use shell or Python for shuffling, ballot checks, tallying and any die roll. Write the completed file with a file tool or Python when permitted. If the user requests the installed CLI, use its live engine with the authorized endpoint and brief. A dry run only demonstrates the mechanics.
@@ -100,5 +104,7 @@ Stakes: …
 ## Canvas
 <every signed line in speaking order>
 ```
+
+In the final response, present the Decided Artifact and Open Record. Link every file created, including `gbu.md`, companion docs and snapshots, with a clickable link where supported or the exact path otherwise. Briefly list the context files read.
 
 Keep the trace in the session. If only one response is possible, put a compact trace in a Markdown comment under the Canvas. Write no separate logs or state files.
