@@ -11,7 +11,7 @@ from . import prompts
 ROLES = "GBU"
 MAX_CHARS = 1000
 PASS = "PASS: no new line"
-HUMAN = "- **Flagged for Human:** "
+HUMAN = "- **Your Call:** "
 
 
 @dataclass(frozen=True)
@@ -31,13 +31,13 @@ class Line:
 def prose(raw):
     raw = re.sub(r"(?<!\w)\*\*(.+?)\*\*", r"\1", raw).strip()
     if not raw or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*[:→])|<[/!?a-zA-Z]|"
-                            r"(?:2–1 Dissent|Decided by Chance \(1–1–1\)|Flagged for Human):", raw):
+                            r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
 
 
 def stage(raw):
-    text = prose(raw.removeprefix("## Stage").strip())
+    text = prose(raw.removeprefix("## The Stage").strip())
     lines = [s.strip() for s in text.splitlines() if s.strip()]
     if (not 3 <= len(lines) <= 5 or not re.match(r"Fixed:\s*\S", lines[0])
             or not re.search(r"(?mi)^Open:\s*\S", text)
@@ -150,8 +150,8 @@ def decide(votes, pitches, opening, rng, seed, pending):
             winner = ROLES[roll - 1]
             lost = " · ".join(str(pitches[r]) for r in ROLES if r != winner)
             chance = f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner]} Overruled: {lost}"
-    record = (f"- **2–1 Dissent:** {dissent}\n"
-              f"- **Decided by Chance (1–1–1):** {chance}\n"
+    record = (f"- **Outvoted (2–1):** {dissent}\n"
+              f"- **Drawn by Lot (1–1–1):** {chance}\n"
               f"{HUMAN}{pending or 'None'}")
     print(f"Winner: {winner}" if winner else "No winner", record, sep="\n")
     return winner, record
@@ -193,14 +193,14 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
                 system += f"\nCorrection: {error}"
 
     opening = request("N", "narrator_open", topic + notes + "\n\n" + previous, stage)
-    shared = f"## Stage\n{opening}{notes}"
+    shared = f"## The Stage\n{opening}{notes}"
     if previous:
         # Preserve the concept without importing earlier votes or stale Canvas labels.
-        shared += "\n\n" + previous.partition("\n### Overruled / Open Record")[0].strip()
+        shared += "\n\n" + previous.partition("\n### On the Record")[0].strip()
     canvas = ()
 
     def board():
-        return shared + "\n\n## Canvas\n" + "\n".join(map(str, canvas))
+        return shared + "\n\n## The Standoff\n" + "\n".join(map(str, canvas))
 
     for number in range(1, max_rounds + 1):
         order = list(ROLES)
@@ -234,11 +234,11 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     if winner:
         choice = pitches[winner]
         thread = f"Winner: {choice}\n" + "\n".join(str(x) for x in canvas if x.label in choice.refs)
-    artifact = request("N", "narrator_close", f"## Stage\n{opening}\n\n{thread}",
+    artifact = request("N", "narrator_close", f"## The Stage\n{opening}\n\n{thread}",
                        lambda raw: closing(raw, winner))
     title = (topic or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72]
     stage_md = "  \n".join(opening.splitlines())
     receipt = "  \n".join(map(str, canvas))
-    return (f"# GBU: {title}\n\n## Stage\n{stage_md}\n\n"
-            f"## Decided Artifact\n{artifact}\n\n### Overruled / Open Record\n{record}\n\n"
-            f"---\n\n## Canvas\n{receipt}\n")
+    return (f"# GBU: {title}\n\n## The Stage\n{stage_md}\n\n"
+            f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
+            f"---\n\n## The Standoff\n{receipt}\n")

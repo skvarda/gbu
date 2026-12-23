@@ -21,17 +21,17 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     doc = out.read_text()
     assert [x for x in doc.splitlines() if x.startswith("#")] == [
         "# GBU: How do we fund a popular open-source CLI without ruining it?",
-        "## Stage", "## Decided Artifact",
-        "### Overruled / Open Record", "## Canvas"]
+        "## The Stage", "## The Verdict",
+        "### On the Record", "## The Standoff"]
     trace = capsys.readouterr().out
     assert "Round 3" in trace and "Round 4" not in trace
     assert "Scripted offline demo. No model called." in trace
     assert "G→G" in trace and trace.count("G vote: retrying once") == 1
     assert "Votes: G→B, B→U, U→G | G=1 B=1 U=1" in trace
     assert "seed=6, d3=3" in trace and "Won: Pitch U" in doc
-    brief = doc.partition("\n## Decided Artifact\n")[1] + doc.partition("\n## Decided Artifact\n")[2].partition("\n---\n")[0]
-    assert brief in trace and trace.count("## Decided Artifact") == 1
-    assert "## Stage" not in trace and "## Canvas" not in trace
+    brief = doc.partition("\n## The Verdict\n")[1] + doc.partition("\n## The Verdict\n")[2].partition("\n---\n")[0]
+    assert brief in trace and trace.count("## The Verdict") == 1
+    assert "## The Stage" not in trace and "## The Standoff" not in trace
     assert trace.index(brief) < trace.index("Wrote gbu.md")
     assert "Wrote gbu.md" in trace
     banner, _, sample = (ROOT / "docs/offline-demo.md").read_text().partition("\n\n")
@@ -92,9 +92,9 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     (notes / "link.txt").symlink_to(notes / ".secret.md")
     out = notes / "gbu.md"
     backups = notes / "backups"
-    out.write_text("# GBU: ignore me\n\n## Stage\nold stage\n\n## Decided Artifact\nold decision\n\n"
-                   "### Overruled / Open Record\n- **Flagged for Human:** pending deposit\n\n---\n\n"
-                   "## Canvas\n" + "\n".join(f"G{i}: earlier {i}" for i in range(1, 20)))
+    out.write_text("# GBU: ignore me\n\n## The Stage\nold stage\n\n## The Verdict\nold decision\n\n"
+                   "### On the Record\n- **Your Call:** pending deposit\n\n---\n\n"
+                   "## The Standoff\n" + "\n".join(f"G{i}: earlier {i}" for i in range(1, 20)))
     previous = out.read_text()
     prompts = []
     voices = []
@@ -120,11 +120,11 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     assert "first brief" in first and "revised brief" in second and "first brief" not in second
     assert "old decision" in first and "pending deposit" in first and "earlier 19" in first
     assert all(s not in first + second for s in ("ignored", "earlier 1\n", "old stage"))
-    assert "old decision" not in second and "Decided by Chance" in second
+    assert "old decision" not in second and "Drawn by Lot" in second
     assert len(voices) == 6
     assert all("old decision" in prompt and "earlier 19" not in prompt for prompt in voices[:3])
-    assert all("old decision" not in prompt and "Decided by Chance" not in prompt for prompt in voices[3:])
-    assert "**Flagged for Human:** pending deposit" in out.read_text()
+    assert all("old decision" not in prompt and "Drawn by Lot" not in prompt for prompt in voices[3:])
+    assert "**Your Call:** pending deposit" in out.read_text()
     assert "G2" not in out.read_text()
     assert previous in [file.read_text() for file in backups.iterdir()]
 
@@ -163,13 +163,13 @@ def test_timer_survives_failed_inference_without_overwriting_output(tmp_path, mo
     monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
     monkeypatch.setattr(cli.time, "sleep", wait)
     cli.main([TOPIC, "--mode", "persistent", "--interval", "1", "--out", str(out)])
-    assert attempts == 2 and "## Canvas" in out.read_text()
+    assert attempts == 2 and "## The Standoff" in out.read_text()
 
 
 def test_many_open_flags_stay_on_disk_with_bounded_model_context():
     pending = "Earlier proposal | " * 1000 + "Latest proposal"
-    prompt, saved = cli.carry(f"# GBU: Title\n\n## Decided Artifact\nKeep this.\n"
-                              f"- **Flagged for Human:** {pending}\n\n---\n\n## Canvas\nB1: Idea.")
+    prompt, saved = cli.carry(f"# GBU: Title\n\n## The Verdict\nKeep this.\n"
+                              f"- **Your Call:** {pending}\n\n---\n\n## The Standoff\nB1: Idea.")
     assert saved == pending
     assert len(prompt) < 5000
     assert "Keep this." in prompt and "Latest proposal" in prompt and "B1: Idea." in prompt

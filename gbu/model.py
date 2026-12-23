@@ -84,7 +84,7 @@ def demo(role, task, system, user):
                 "B": "B2 → G1: Five hundred repos? Start with one team, one repo, one flat fee.",
                 "U": "U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green."}[role]
     if task == "pitch":
-        if "G2 →" not in user.rpartition("## Canvas\n")[2]:
+        if "G2 →" not in user.rpartition("## The Standoff\n")[2]:
             return {"G": "G1: Preview the next release across every repo.",
                     "B": "B1: Sell an hour with a maintainer.",
                     "U": "U1: Help teams get off pinned versions."}[role]

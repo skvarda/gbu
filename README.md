@@ -45,7 +45,7 @@ Open [skills/gbu/SKILL.md](skills/gbu/SKILL.md), choose **Raw**, and paste the i
 | Platform | How to start |
 | --- | --- |
 | Claude Code | Run `claude plugin marketplace add skvarda/gbu`, then `claude plugin install gbu@skvarda-gbu`. As a fallback, copy [skills/gbu/SKILL.md](skills/gbu/SKILL.md) to `~/.claude/skills/gbu/SKILL.md` and invoke `/gbu`. |
-| Codex | Ask it to read this checkout's `skills/gbu/SKILL.md`, or invoke the [installed skill](https://developers.openai.com/codex/skills/) with `$gbu`. |
+| Codex | Run `codex plugin marketplace add skvarda/gbu`, then `codex plugin add gbu@skvarda-gbu`. |
 | Cursor | Attach `skills/gbu/SKILL.md` to the agent conversation and ask it to run GBU. |
 | Grok | Attach the file or paste its contents before your brief. |
 | Claude or any plain chat | Paste the instructions and brief together. Save the returned Markdown as `gbu.md`. |

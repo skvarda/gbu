@@ -86,25 +86,25 @@ Give the Narrator only the Stage, winning pitch and its cited lines. Write a sho
 ```markdown
 # GBU: <short title>
 
-## Stage
+## The Stage
 Fixed: …
 Open: …
 Stakes: …
 
-## Decided Artifact
+## The Verdict
 <finished concept or human question>
 
-### Overruled / Open Record
-- **2–1 Dissent:** …
-- **Decided by Chance (1–1–1):** …
-- **Flagged for Human:** …
+### On the Record
+- **Outvoted (2–1):** …
+- **Drawn by Lot (1–1–1):** …
+- **Your Call:** …
 
 ---
 
-## Canvas
+## The Standoff
 <every signed line in speaking order>
 ```
 
-In the final response, present the Decided Artifact and Open Record. Link every file created, including `gbu.md`, companion docs and snapshots, with a clickable link where supported or the exact path otherwise. Briefly list the context files read.
+In the final response, present The Verdict and On the Record. Link every file created, including `gbu.md`, companion docs and snapshots, with a clickable link where supported or the exact path otherwise. Briefly list the context files read.
 
 Keep the trace in the session. If only one response is possible, put a compact trace in a Markdown comment under the Canvas. Write no separate logs or state files.

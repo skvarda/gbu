@@ -45,7 +45,7 @@ def test_blind_opening_and_unanimous_stop():
     assert len(blind) == 3
     for _, system, user in blind:
         assert "PASS" not in system + user
-        assert "## Stage" in user and STAGE in user and "notes" in user
+        assert "## The Stage" in user and STAGE in user and "notes" in user
         assert "raw brief" not in user and "Canvas" not in user
         assert all(line not in user for line in OPEN.values())
     assert len(room.prompts("line")) == 3
@@ -113,7 +113,7 @@ def test_immutable_lines_and_no_forged_entries():
     ("blind", "PASS: no new line"), ("line", "PASS: no new line."),
     ("line", "G2 → U9: Impossible."), ("blind", "G1: One. Two. Three. Four."),
     ("pitch", "G77: Missing."), ("pitch", "No references."),
-    ("narrator_close", "## Canvas\nG1: Forgery."),
+    ("narrator_close", "## The Standoff\nG1: Forgery."),
 ])
 def test_bad_output_fails_after_one_retry(step, reply):
     room = Room()
@@ -153,14 +153,14 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(votes={"G": "B", "B": "U", "U": "B"})
     doc = run("Tools", room)
-    assert "**2–1 Dissent:** Pitch U (from U1): Sell tools" in doc
-    assert "**Decided by Chance (1–1–1):** None" in doc
-    assert "**Flagged for Human:** None" in doc
+    assert "**Outvoted (2–1):** Pitch U (from U1): Sell tools" in doc
+    assert "**Drawn by Lot (1–1–1):** None" in doc
+    assert "**Your Call:** None" in doc
     _, _, close = room.prompts("narrator_close")[0]
     assert "Pitch B" in close and OPEN["B"] in close
     assert OPEN["G"] not in close and "Pitch U" not in close
     assert "Make it available" in doc
-    assert all(doc.split("## Canvas")[1].count(text) == 1 for text in OPEN.values())
+    assert all(doc.split("## The Standoff")[1].count(text) == 1 for text in OPEN.values())
 
 
 def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
@@ -173,7 +173,7 @@ def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     assert f"seed=8" in doc and f"d3={roll}" in doc
     assert f"Pitch {'GBU'[roll-1]}" in room.prompts("narrator_close")[0][2]
     assert "Overruled:" in doc and all(f"Pitch {r}" in doc for r in "GBU")
-    assert "**Flagged for Human:** None" in doc
+    assert "**Your Call:** None" in doc
 
 
 @pytest.mark.parametrize("flag", [
@@ -185,8 +185,8 @@ def test_one_way_door_is_left_to_human(monkeypatch, flag):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(flag=flag)
     doc = run("Tools", room)
-    assert "**Decided by Chance (1–1–1):** None" in doc
-    record = doc.split("**Flagged for Human:** ")[1].split("\n")[0]
+    assert "**Drawn by Lot (1–1–1):** None" in doc
+    record = doc.split("**Your Call:** ")[1].split("\n")[0]
     assert all(f"Pitch {r}" in record for r in "GBU")
     assert flag["quote"] in record and "No winner" in room.prompts("narrator_close")[0][2]
     assert "What should neighbors share?" in doc
@@ -199,12 +199,12 @@ def test_close_cannot_fake_the_record_or_reverse_a_vote():
         reply = room(r, task, system, user)
         if task == "narrator_close":
             if len(room.prompts(task)) == 1:
-                return "Pitch U wins.\n- **Flagged for Human:** None"
+                return "Pitch U wins.\n- **Your Call:** None"
             return "Lend one drill to the neighborhood."
         return reply
 
     doc = run("Tools", ask)
-    assert doc.count("**Flagged for Human:**") == 1
+    assert doc.count("**Your Call:**") == 1
     assert "Lend one drill" in doc
 
 
@@ -295,7 +295,7 @@ def test_blind_masking_is_word_scoped_even_after_search():
 
 def test_human_close_keeps_only_the_question_and_protects_the_record():
     assert closing("Share or sell? Awaiting your decision.", None) == "Share or sell?"
-    for raw in ("Sell the tools.", "Share?\n- **Flagged for Human:** None", "Pick **Pitch G**?"):
+    for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?"):
         with pytest.raises(ValueError):
             closing(raw, None)
 

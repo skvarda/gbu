@@ -2,24 +2,24 @@
 
 # GBU: Make a library useful after hours
 
-## Stage
+## The Stage
 Fixed: A public library closes at a set hour; the building, collection, and staff persist, but their use stops.\
 Open: What "useful" means after closing, who defines it, who pays for it, who is on site, and who answers when something goes wrong.\
 Open: Whether the binding constraints are money, staffing, safety, liability, or mandate — and which of those are actually in question here.\
 Open: Who counts as the after-hours user, and what they need that they cannot get elsewhere at that hour.\
 Stakes: Residents who work nights, provide care, or lack quiet and workspace at home; the library's credibility as a public institution; and whatever is decided by default if it is not decided deliberately.
 
-## Decided Artifact
+## The Verdict
 At the shift-change that already locks the door, the building stays closed and one person stays: a named Night Warden, on the underwriter's payroll, holding the keys against a posted four-line list of what will be answered — medical distress, fire alarm, interpersonal conflict, lockout — and nothing else. The Warden is seconded from the library's own evening crew at a differential the payer pays, so the union gains a post rather than losing a desk, and the library's mandate is not stretched to cover a new classification. Nothing is counted that names anyone: no badge log, no census, no report carrying the library's name. The only meter is the consumables draw the cleaning invoice already itemizes by fixture — paper, dryer cycles, wax — and that draw, read against shift-start lateness, goes to the payer as the annual accounting. The library writes the handoff spec and keeps its name off the results; every other city that wants its nights back buys the same spec.
 
-### Overruled / Open Record
-- **2–1 Dissent:** Pitch U (from U1, G2, B2): Stop arguing for 24 hours — sell two 45-minute "seam" windows bracketing each payer's shift change, staffed as overtime at the existing desk rather than a new post, so the union collects a paycheck instead of losing a reference desk and the mayor can sign it without a council hearing (assumption: overtime clears below the threshold that triggers civil-service review); whoever prints the seam schedule owns the closing hour, and consumables-per-seam on the janitorial invoice is the anonymous proof that it filled.
-- **Decided by Chance (1–1–1):** None
-- **Flagged for Human:** None
+### On the Record
+- **Outvoted (2–1):** Pitch U (from U1, G2, B2): Stop arguing for 24 hours — sell two 45-minute "seam" windows bracketing each payer's shift change, staffed as overtime at the existing desk rather than a new post, so the union collects a paycheck instead of losing a reference desk and the mayor can sign it without a council hearing (assumption: overtime clears below the threshold that triggers civil-service review); whoever prints the seam schedule owns the closing hour, and consumables-per-seam on the janitorial invoice is the anonymous proof that it filled.
+- **Drawn by Lot (1–1–1):** None
+- **Your Call:** None
 
 ---
 
-## Canvas
+## The Standoff
 U1: The closing hour is almost certainly the last shift-change commute rather than a risk judgment (assumption: whoever locks up is the person who catches it), and after-hours use stays invisible because no department's budget line counts a body served at 11pm — so the default decision gets made by whoever can leave a person in the building without it ever showing up on a timesheet. Any real 24-hour pilot will be funded by quietly deleting the reference desk and calling the result "unstaffed access," which is the one outcome the staff union and the mayor can both agree on.\
 B1: Cut the assumption that after-hours access requires the library to be answerable — invert the liability question into the product: one accountable payer (a night-shift employer, home-care agency, or union local) buys a flat indemnity-and-heat fee and owns everything that happens inside, so the library answers nothing after close and the payer's phone number is on the door. The failure this exposes is that "who answers when something goes wrong" is the real closing mechanism, not money or staffing — every other proposal quietly assumes the institution can absorb that risk for free, and it cannot.\
 G1: Sell the closed building as the city's cheapest after-hours real estate — card-badge one "night wing" (quiet desks, lockers, charging, coffee, restroom) so the binding constraint flips from programming budget to facilities liability, a risk libraries already know how to insure. Assumption: local fire code permits partial-occupancy egress with controlled access. Charge users nothing and let whoever profits from their rested staff — hospital, transit authority, fulfillment center — underwrite the utilities line, so the library's credibility rests on a sponsor it chose rather than a closure it was given.\

@@ -29,8 +29,8 @@ def read_notes(folder, out, backups):
 
 def carry(previous):
     # The open record is part of the decision. Never feed an entire receipt back in.
-    decision, _, canvas = previous.partition("\n## Canvas\n")
-    artifact = decision.partition("\n## Decided Artifact\n")[2].removesuffix("\n---\n")
+    decision, _, canvas = previous.partition("\n## The Standoff\n")
+    artifact = decision.partition("\n## The Verdict\n")[2].removesuffix("\n---\n")
     body, _, flags = artifact.partition(HUMAN)
     pending = flags.partition("\n")[0].strip()
     # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
@@ -113,7 +113,7 @@ def main(argv=None):
                 print(f"gbu: {error}. Retrying at the next interval.", file=sys.stderr)
             else:
                 save(args.out, document, args.snapshot_dir)
-                section = document.partition("\n## Decided Artifact\n")
+                section = document.partition("\n## The Verdict\n")
                 brief = (section[1] + section[2].partition("\n---\n")[0]) if section[1] else ""
                 if brief:
                     print(f"\n{brief}\n", flush=True)

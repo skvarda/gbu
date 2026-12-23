@@ -5,22 +5,22 @@
 
 # GBU: How do we fund a popular open-source CLI without ruining it?
 
-## Stage
+## The Stage
 Fixed: Thousands of teams use our open-source CLI. Every command stays free.\
 Open: What would teams pay for?\
 Stakes: Both maintainers work weekends. One is ready to quit.
 
-## Decided Artifact
+## The Verdict
 Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
 
-### Overruled / Open Record
-- **2–1 Dissent:** None
-- **Decided by Chance (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch U (from U1, U2, B2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch G (from G1, G2): Sell nightly checks across every repo. · Pitch B (from B1, B2): Offer a flat-rate, one-hour upgrade clinic.
-- **Flagged for Human:** None
+### On the Record
+- **Outvoted (2–1):** None
+- **Drawn by Lot (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch U (from U1, U2, B2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch G (from G1, G2): Sell nightly checks across every repo. · Pitch B (from B1, B2): Offer a flat-rate, one-hour upgrade clinic.
+- **Your Call:** None
 
 ---
 
-## Canvas
+## The Standoff
 B1: Scrap the Pro tier. Sell an hour with a maintainer.\
 G1: Show a team which of its 500 repos will break before we ship a release.\
 U1: If an upgrade breaks my build, I pin the old version and go to lunch.\
