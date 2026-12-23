@@ -1,0 +1,132 @@
+"""CLI, local read-only context and the optional interval timer."""
+import argparse
+import sys
+import time
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from .loop import HUMAN, run
+from .model import PROVIDERS, TOPIC, client, demo
+
+
+def read_notes(folder, out, backups):
+    if not folder:
+        return ""
+    if not folder.is_dir():
+        raise ValueError(f"No context directory: {folder}")
+    notes = []
+    for path in sorted(folder.rglob("*")):
+        relative = path.relative_to(folder)
+        if (path.suffix.lower() not in {".md", ".txt"} or path.is_symlink() or not path.is_file()
+                or any(part.startswith(".") for part in relative.parts)
+                or path.resolve() == out.resolve() or (backups and backups.resolve() in path.resolve().parents)):
+            continue
+        notes.append(f"{relative}\n{path.read_text(encoding='utf-8')}")
+    return "\n\n".join(notes)
+
+
+def carry(previous):
+    # The open record is part of the decision. Never feed an entire receipt back in.
+    decision, _, canvas = previous.partition("\n## Canvas\n")
+    artifact = decision.partition("\n## Decided Artifact\n")[2].removesuffix("\n---\n")
+    body, _, flags = artifact.partition(HUMAN)
+    pending = flags.partition("\n")[0].strip()
+    # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
+    if len(pending) > 4000:
+        artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
+    tail = "\n".join(canvas.strip().splitlines()[-6:])
+    previous = f"Previous decision (read-only):\n{artifact}\nPrior Canvas tail:\n{tail}"
+    return previous, "" if pending == "None" else pending
+
+
+def save(out, document, backups):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if backups and out.exists():
+        backups.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        (backups / f"gbu-{stamp}.md").write_bytes(out.read_bytes())
+    file = NamedTemporaryFile(dir=out.parent, delete=False, mode="w", encoding="utf-8")
+    temp = Path(file.name)
+    try:
+        with file:
+            file.write(document)
+        temp.replace(out)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="gbu", description="Good, Bad, and Ugly — a local three-way standoff")
+    parser.add_argument("topic", nargs="?", help="brief, or supply a context folder")
+    parser.add_argument("--config", type=Path, help="TOML model and run defaults")
+    parser.add_argument("--provider", choices=PROVIDERS, help="endpoint preset (default ollama)")
+    parser.add_argument("--model", help="default model ID for roles without overrides")
+    parser.add_argument("--no-temperature", action="store_true", help="omit temperature for reasoning models")
+    parser.add_argument("--mode", choices=["sprint", "persistent"], default="sprint")
+    parser.add_argument("--interval", type=int, metavar="SECONDS", help="pause between persistent runs")
+    parser.add_argument("--context-dir", type=Path, help="folder of UTF-8 .md and .txt notes")
+    parser.add_argument("--snapshot-dir", type=Path, help="back up the previous file before replacement")
+    parser.add_argument("--max-rounds", type=int, help="hard stop, including the blind round (default 6)")
+    parser.add_argument("--out", type=Path, default=Path("gbu.md"))
+    parser.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
+    args = parser.parse_args(argv)
+    persistent = args.mode == "persistent"
+    if persistent and (args.interval is None or args.interval <= 0):
+        parser.error("persistent mode needs --interval SECONDS greater than zero")
+    try:
+        config = tomllib.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
+        for key in ("topic", "model", "api_key", "base_url", "provider"):
+            if key in config and not isinstance(config[key], str):
+                raise ValueError(f"{key} must be a string")
+        for key in ("models", "temperatures"):
+            if key in config and not isinstance(config[key], dict):
+                raise ValueError(f"Use a [{key}] table for role overrides")
+        topic = (args.topic or config.get("topic") or (TOPIC if args.dry_run else "")).strip()
+        limit = args.max_rounds if args.max_rounds is not None else config.get("max_rounds", 6)
+        if type(limit) is not int or limit < 1:
+            parser.error("--max-rounds must be a positive integer")
+        if args.provider:
+            if args.provider != config.get("provider") and not config.get("base_url"):
+                config.pop("api_key", None)
+            config["provider"] = args.provider
+        if args.no_temperature:
+            config["omit_temperature"] = True
+        ask = demo if args.dry_run else client(config, model=args.model)
+        if args.dry_run:
+            print("Scripted offline demo. No model called.")
+            print(topic)
+        while True:
+            context = read_notes(args.context_dir, args.out, args.snapshot_dir)
+            previous = pending = ""
+            if persistent and args.out.exists():
+                previous, pending = carry(args.out.read_text(encoding="utf-8"))
+            if not (topic or context or previous):
+                parser.error("supply a topic or readable context")
+            try:
+                document = run(topic, ask, context=context, previous=previous, pending=pending,
+                               max_rounds=limit, seed=6 if args.dry_run else None)
+            except (ValueError, OSError) as error:
+                if not persistent:
+                    raise
+                print(f"gbu: {error}. Retrying at the next interval.", file=sys.stderr)
+            else:
+                save(args.out, document, args.snapshot_dir)
+                section = document.partition("\n## Decided Artifact\n")
+                brief = (section[1] + section[2].partition("\n---\n")[0]) if section[1] else ""
+                if brief:
+                    print(f"\n{brief}\n", flush=True)
+                print(f"Wrote {args.out if args.dry_run else args.out.resolve()}", flush=True)
+            if not persistent:
+                return 0
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        return 130
+    except (ValueError, OSError) as error:
+        print(f"gbu: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,26 @@
+# Copy to gbu.toml and pass --config gbu.toml.
+# Choose a provider and an available model here or pass --provider and --model.
+# Local presets: ollama, lmstudio, vllm, llamacpp
+# Hosted presets: openai, openrouter, groq, together
+# provider = "ollama"
+# model = "qwen2.5:7b"  # GBU's Ollama default for a quick smoke test.
+max_rounds = 6
+topic = "How do we fund a popular open-source CLI without ruining it?"
+
+# Set an API root only for a custom endpoint. It overrides the provider preset.
+# base_url = "https://your-server.example/v1"
+# omit_temperature = true  # For models that reject custom temperatures.
+# Keep API keys in environment variables. See README.md for the names.
+
+[models]
+# Uncomment only the roles that should use another model on the same server.
+# narrator = "..."
+# good = "..."
+# bad = "..."
+# ugly = "..."
+
+[temperatures]
+narrator = 0.2
+good = 0.9
+bad = 0.55
+ugly = 0.75

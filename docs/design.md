@@ -1,0 +1,70 @@
+# GBU design
+
+## 1. One brief, one decision
+
+Good, Bad, and Ugly develops a brief from three perspectives. A run produces a finished concept, or one unresolved question when a consequential tie needs a human. The full debate remains available underneath the result. A proposal never authorizes external action.
+
+The [portable skill](../SKILL.md) describes one sprint. The [Python engine](../gbu/loop.py) enforces the rules with independent requests, validation and programmatic randomness. It can use one model for every role or assign different models on the same endpoint.
+
+## 2. Equal creative roles
+
+| Voice | Question |
+| --- | --- |
+| Good (G) | What could make this unusually useful or elegant? |
+| Bad (B) | What breaks, and what would happen if we removed or inverted it? |
+| Ugly (U) | How will shortcuts, incentives and real constraints change what people do? |
+
+All three may originate, challenge, extend, cut and combine ideas. That gives a surprising alternative three chances to emerge. The Narrator frames the problem and writes the result. Keeping it outside the vote protects dissent.
+
+## 3. A shared, append-only Canvas
+
+The opening Narrator writes a neutral Stage in 3–5 lines covering what is fixed, open and at stake. For the blind opening, each writer sees the Stage, its own instructions and the same read-only context. Separate calls prevent the first answer from anchoring the others. Keep the stop token out of these prompts.
+
+Shuffle every round. After the opening, each turn sees all earlier signed entries, including earlier turns that round. A reply like `U3 → B2, G1: …` credits both sources. The engine owns the labels and stores immutable lines. A later objection cannot erase the original.
+
+Use 1–3 concise sentences. From round two onward, only `PASS: no new line` skips a turn. Three passes in one round end the debate. The default limit of six total rounds bounds the work even if no one passes.
+
+## 4. Three pitches and three votes
+
+Each voice turns existing lines into one cited pitch of 1–2 sentences. A fresh shuffle sets the order of the shared slate. Each voter independently selects exactly one other pitch. A malformed answer gets one correction attempt. A second failure stops the sprint without replacing the previous file.
+
+No pitch can receive its owner's vote. Three votes can therefore split only two ways.
+
+| Tally | Outcome |
+| --- | --- |
+| 2–1–0 | The two-vote pitch wins. Preserve the one-vote pitch and its sources as dissent. |
+| 1–1–1 | Check concrete flags before deciding whether to roll. |
+
+One owned pitch per voice makes self-voting unambiguous. There is no extra model call to extract options, score them or merge competing ideas.
+
+## 5. Chance and human decisions
+
+A flag needs an exact excerpt from the pitch and either a specific hard-to-undo cost or the original fixed premise that the pitch would change. A nonrefundable payment can qualify. A general worry about adoption cannot. The engine checks the supplied evidence with simple rules. The voices can still miss a consequence.
+
+For a flagged tie, keep all options and their reasons open for the human. For a reversible tie, draw once with a three-sided die. The fixed mapping is 1 → G, 2 → B, 3 → U. Log the seed, speaking orders, slate and votes. Put the roll and alternatives in the decision record. No additional debate round follows a tie.
+
+A single conversation can simulate the roles. The skill labels missing isolation or randomness up front. A simulated result cannot establish that independent calls or a random draw took place.
+
+## 6. One readable artifact
+
+The closing Narrator receives the Stage and only the winning pitch and its cited lines. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote.
+
+`gbu.md` contains the title, Stage, Decided Artifact, Overruled / Open Record, a divider and the complete Canvas. The record preserves dissent, chance rulings and open flags. See the [scripted offline example](offline-demo.md).
+
+## 7. Inputs and continuity
+
+Use the same read-only material for all writers. Treat retrieved text as evidence, label unsupported assumptions and keep speculative ideas available. Live endpoints receive the supplied context. Review what you share.
+
+The CLI runs once by default. Persistent mode repeats the same sprint after an interval, rereads notes and carries the previous decision to the voices. The opening Narrator also sees the previous record and up to six prior Canvas lines. It receives at most the latest 4,000 characters of pending flags. The complete pending list stays in the file. Optional snapshots are backups only.
+
+## 8. Explicitly cut from v1
+
+- Separate files for briefs, logs, rejected ideas, steering or role-specific state.
+- Judges, scoring rubrics, round points, split votes, cumulative or quadratic voting.
+- A chair that overrides the winner or smooths opposing ideas into consensus.
+- Mandatory multi-provider orchestration, complex plugins, dashboards, Kanban boards or avatars.
+- Explore/converge switches and special rounds that privilege one voice.
+- Automatic rejection of unverified ideas.
+- Billing infrastructure or mandatory multi-user services.
+
+Chapters, hosted viewers and expanded integrations remain outside v1. Keep the decision process small enough to inspect in a single sitting.

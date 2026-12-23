@@ -1,0 +1,155 @@
+# GBU · The Good, the Bad and the Ugly
+
+**A three-way standoff for AI agents.** Good, Bad and Ugly start blind, argue on the record, and vote for a rival.
+
+Give them a decision you're stuck on. Get one `gbu.md` with the call up top and every argument underneath.
+
+[Use the skill](SKILL.md) · [Run the CLI](#2-run-the-headless-python-cli) · [Read the full demo](docs/offline-demo.md)
+
+**Scripted offline demo · No model was called.**
+
+![GBU rejects a self-vote, breaks a three-way tie with a die roll and shows the decision and signed Canvas](docs/demo.gif)
+
+> **How do we fund a popular open-source CLI without ruining it?**
+>
+> **G1** · Show a team which of its 500 repos will break before we ship a release.\
+> **U1** · If an upgrade breaks my build, I pin the old version and go to lunch.\
+> **U2 → G1, U1** · A red check gives me homework. Send me a PR that turns it green.\
+> **B2 → G1** · Five hundred repos? Start with one team, one repo, one flat fee.
+>
+> **Decision** · Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
+
+Good tries to vote for itself. Python rejects the ballot. The corrected vote splits 1–1–1, and a seeded die roll picks Ugly. [Read all six lines and the ruling](docs/offline-demo.md) · [See the live local example](docs/live-example.md).
+
+**Live local run** · Ollama with `qwen4`; [read the full output](docs/live-example.md).
+
+## Why give the first idea a head start?
+
+Put three agents in one thread and the first decent answer can become the plan. By the third “great point,” everyone’s polishing it. What would the other two have said if they’d never seen it?
+
+- **Open blind.** A neutral Narrator sets the Stage. Good looks for upside, Bad cuts a weak assumption, and Ugly asks what people will actually do. Each writes before seeing anyone else's answer.
+- **Argue on one page.** GBU shuffles the speaking order each round. Every line on the append-only Canvas is signed. A reply like `U2 → G1, U1` points straight to the ideas it challenges or builds on. No digging through three chat logs.
+- **Give each writer one vote.** Each makes a final pitch and must back one of the other two. A 2–1 winner stands, with the dissent in print. The Narrator writes up the winning thread and has no vote or veto.
+- **Admit a tie.** At 1–1–1, you decide if a voter flags a specific cost that's hard to undo or a change to the premise. Otherwise the CLI rolls a three-sided die and records the draw. You can see exactly where agreement ran out.
+
+The three-way standoff comes from *The Good, the Bad and the Ugly*. The other influences are [LLM Council](https://github.com/karpathy/llm-council), multi-agent debate, [Ralph](https://github.com/snarktank/ralph)-style loops, Delphi's independent first answers and the shared blackboard.
+
+## 1. Use it in your agent or chat
+
+Open [SKILL.md](SKILL.md), choose **Raw**, and paste the instructions into a fresh conversation with your brief. Try the same question as the demo and see where your room lands.
+
+> Run GBU for two rounds. How do we fund a popular open-source CLI without ruining it? Every command must stay free. Return the complete gbu.md.
+
+| Platform | How to start |
+| --- | --- |
+| Claude Code | Add `gbu/SKILL.md` to your [skills](https://code.claude.com/docs/en/skills) and invoke `/gbu` with your brief. |
+| Codex | Ask it to read this checkout's `SKILL.md`, or invoke the [installed skill](https://developers.openai.com/codex/skills/) with `$gbu`. |
+| Cursor | Attach `SKILL.md` to the agent conversation and ask it to run GBU. |
+| Grok | Attach the file or paste its contents before your brief. |
+| Claude or any plain chat | Paste the instructions and brief together. Save the returned Markdown as `gbu.md`. |
+
+Single chat takes no setup and labels the simulated blind opening and tiebreak. Fresh, isolated subagents can open blind and use code for real shuffles, die rolls and ballot checks. The CLI enforces all three even when one model plays every role.
+
+## 2. Run the headless Python CLI
+
+With Git, Python 3.11+ and pipx, try the whole loop offline. The replies are scripted, the seed is fixed, and the same Python code checks every vote in a live run.
+
+```sh
+pipx install git+https://github.com/skvarda/gbu.git
+gbu --dry-run --out demo.md
+cat demo.md
+```
+
+<details>
+<summary>Install with uv or clone the source</summary>
+
+```sh
+uv tool install --python 3.13 git+https://github.com/skvarda/gbu.git
+gbu --dry-run --out demo.md
+```
+
+Or work from a checkout.
+
+```sh
+git clone https://github.com/skvarda/gbu.git
+cd gbu
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+gbu --dry-run --out demo.md
+```
+
+On Windows PowerShell, use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1`. From a checkout, `python3 -m gbu --dry-run` also works without installation.
+
+</details>
+
+### Give it your own brief
+
+Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter, Groq or Together. Choose one command below and use a model ID your server offers.
+
+**Local models.** GBU defaults to `qwen2.5:7b` on Ollama for a quick smoke test. Small 7B models can repeat earlier lines and converge on identical pitches. For more distinct voices, try a larger local model (14B–35B+), a stronger hosted model or the [agent skill](SKILL.md).
+
+Thinking models take longer because they reason before each turn. GBU reads only `message.content`, so Ollama’s separate `message.reasoning` field needs no extra setup.
+
+A two-round sprint makes 14 model calls before retries. Hosted providers may charge for each call. Success replaces `gbu.md` unless you choose another path with `--out`.
+
+**Check where your notes go.** `OPENAI_BASE_URL` overrides every preset, even local ones. Clear it to use the presets. Keep private material on a local server you control. A hosted endpoint receives your brief and supplied context.
+
+```sh
+brief="How do we pay our maintainers while keeping every command free?"
+
+# Local server
+gbu --provider ollama --model qwen2.5:7b --max-rounds 2 "$brief"
+gbu --provider lmstudio --model qwen2.5-7b-instruct --max-rounds 2 "$brief"
+
+# OpenAI with OPENAI_API_KEY
+gbu --provider openai --model gpt-5-mini --no-temperature --max-rounds 2 "$brief"
+
+# OpenRouter with OPENROUTER_API_KEY
+gbu --provider openrouter --model openai/gpt-5-mini --no-temperature --max-rounds 2 "$brief"
+gbu --provider openrouter --model anthropic/claude-sonnet-4.5 --max-rounds 2 "$brief"
+```
+
+<details>
+<summary>All eight presets, custom endpoints and role settings</summary>
+
+| Provider | `--provider` | Connection |
+| --- | --- | --- |
+| Ollama | `ollama` | Local port 11434 |
+| LM Studio | `lmstudio` | Local port 1234 |
+| vLLM | `vllm` | Local port 8000 |
+| llama.cpp | `llamacpp` | Local port 8080 |
+| OpenAI | `openai` | `OPENAI_API_KEY` |
+| OpenRouter, including Claude | `openrouter` | `OPENROUTER_API_KEY` |
+| Groq | `groq` | `GROQ_API_KEY` |
+| Together | `together` | `TOGETHER_API_KEY` |
+
+For another OpenAI-compatible server, set `OPENAI_BASE_URL` to its API root and `OPENAI_API_KEY` if required. GBU appends `/chat/completions`. Use `--no-temperature` for models that reject sampling settings. The CLI strips complete `<think>…</think>` blocks before parsing.
+
+Copy [gbu.example.toml](gbu.example.toml) to `gbu.toml` and pass `--config gbu.toml`. One model can play all four roles with different prompts and temperatures. Set `[models]` overrides for `narrator`, `good`, `bad` or `ugly` to mix models on one server.
+
+- Endpoint precedence is `OPENAI_BASE_URL`, TOML `base_url`, `--provider`, TOML `provider`, then Ollama.
+- Model precedence is the role override, `--model`, `OPENAI_MODEL`, then TOML `model`.
+
+</details>
+
+<details>
+<summary>Run overnight with updated notes</summary>
+
+```sh
+gbu --config gbu.toml --mode persistent --interval 1800 --context-dir ./notes --snapshot-dir ./snapshots
+```
+
+Persistent mode starts immediately and waits 1,800 seconds between attempts. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior Canvas lines. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
+
+The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, symlinks, its output and configured backups. It has no telemetry or built-in web search. The trace and output may contain sensitive material.
+
+</details>
+
+## What we left out
+
+No scoring rubric. No LLM judge grading its own homework. No Chairman who can overrule the vote. No dashboard to maintain. The room stops after three passes in one round or at the round limit (six by default).
+
+The CLI has **zero runtime dependencies** beyond Python. One **`gbu.md`** holds the decision, the dissent and the signed Canvas. That's the entire live state.
+
+[Design and non-goals](docs/design.md) · [Voice prompts](gbu/prompts.py) · [Contributing](CONTRIBUTING.md) · [CI](.github/workflows/ci.yml) · [MIT license](LICENSE)

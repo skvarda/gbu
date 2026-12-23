@@ -1,0 +1,28 @@
+# Local briefs, credentials and run output
+.env*
+gbu.toml
+gbu.md
+demo.md
+snapshots/
+scratch/
+*.local.toml
+
+# Python environments, builds and tests
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+build/
+dist/
+
+# Local tools and scratch files
+.DS_Store
+.vscode/
+.idea/
+*.log
+*.swp
+*.tmp
+*~

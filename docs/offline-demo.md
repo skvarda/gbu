@@ -1,0 +1,29 @@
+> **Scripted offline demo** · `gbu --dry-run` uses scripted replies and seed 6. No model was called.
+> Python rejects Good’s self-vote, counts the corrected ballots and rolls the die.
+>
+> **First live run** · Pending a reviewed example with the model, settings and full output.
+
+# GBU: How do we fund a popular open-source CLI without ruining it?
+
+## Stage
+Fixed: Thousands of teams use our open-source CLI. Every command stays free.\
+Open: What would teams pay for?\
+Stakes: Both maintainers work weekends. One is ready to quit.
+
+## Decided Artifact
+Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
+
+### Overruled / Open Record
+- **2–1 Dissent:** None
+- **Decided by Chance (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch U (from U1, U2, B2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch G (from G1, G2): Sell nightly checks across every repo. · Pitch B (from B1, B2): Offer a flat-rate, one-hour upgrade clinic.
+- **Flagged for Human:** None
+
+---
+
+## Canvas
+B1: Scrap the Pro tier. Sell an hour with a maintainer.\
+G1: Show a team which of its 500 repos will break before we ship a release.\
+U1: If an upgrade breaks my build, I pin the old version and go to lunch.\
+G2 → B1: Selling hours costs us more weekends. Sell nightly upgrade checks.\
+U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green.\
+B2 → G1: Five hundred repos? Start with one team, one repo, one flat fee.

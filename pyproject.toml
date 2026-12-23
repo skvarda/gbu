@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gbu"
+version = "0.1.0"
+description = "A three-way standoff for AI agents. Good, Bad and Ugly start blind, argue on the record, and vote for a rival."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "GBU contributors"}]
+keywords = ["agent-skills", "llm", "brainstorming", "cli", "openai-compatible", "markdown"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/skvarda/gbu"
+Repository = "https://github.com/skvarda/gbu.git"
+Issues = "https://github.com/skvarda/gbu/issues"
+
+[project.optional-dependencies]
+test = ["pytest==9.1.1"]
+
+[project.scripts]
+gbu = "gbu.__main__:main"
+
+[tool.setuptools]
+packages = ["gbu"]
