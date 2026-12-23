@@ -1,0 +1,20 @@
+{
+  "name": "gbu",
+  "version": "0.1.0",
+  "description": "Run Good, Bad, and Ugly to develop a brief, vote on competing pitches, and deliver one Markdown decision with dissent.",
+  "author": {
+    "name": "GBU contributors"
+  },
+  "homepage": "https://github.com/skvarda/gbu",
+  "repository": "https://github.com/skvarda/gbu",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "brainstorming",
+    "decision-making",
+    "markdown"
+  ],
+  "skills": [
+    "."
+  ]
+}

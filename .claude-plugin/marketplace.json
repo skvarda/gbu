@@ -1,0 +1,14 @@
+{
+  "name": "skvarda-gbu",
+  "description": "GBU (Good, Bad, and Ugly) — a three-way standoff skill for AI agents.",
+  "owner": {
+    "name": "Sean Kvarda"
+  },
+  "plugins": [
+    {
+      "name": "gbu",
+      "source": "./",
+      "description": "Run Good, Bad, and Ugly to develop a brief, vote on competing pitches, and deliver one Markdown decision with dissent."
+    }
+  ]
+}
