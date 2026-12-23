@@ -195,7 +195,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     opening = request("N", "narrator_open", topic + notes + "\n\n" + previous, stage)
     shared = f"## The Stage\n{opening}{notes}"
     if previous:
-        # Preserve the concept without importing earlier votes or stale Canvas labels.
+        # Preserve the concept without importing earlier votes or stale Standoff labels.
         shared += "\n\n" + previous.partition("\n### On the Record")[0].strip()
     canvas = ()
 

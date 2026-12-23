@@ -37,7 +37,7 @@ def carry(previous):
     if len(pending) > 4000:
         artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
     tail = "\n".join(canvas.strip().splitlines()[-6:])
-    previous = f"Previous decision (read-only):\n{artifact}\nPrior Canvas tail:\n{tail}"
+    previous = f"Previous decision (read-only):\n{artifact}\nPrior Standoff tail:\n{tail}"
     return previous, "" if pending == "None" else pending
 
 
