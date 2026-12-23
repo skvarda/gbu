@@ -1,7 +1,7 @@
 > **Scripted offline demo** · `gbu --dry-run` uses scripted replies and seed 6. No model was called.
 > Python rejects Good’s self-vote, counts the corrected ballots and rolls the die.
 >
-> **First live run** · Pending a reviewed example with the model, settings and full output.
+> **Live local example** · See [the live example](live-example.md) for the model, settings and full output.
 
 # GBU: How do we fund a popular open-source CLI without ruining it?
 

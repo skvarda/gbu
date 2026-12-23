@@ -16,7 +16,7 @@ The [portable skill](../skills/gbu/SKILL.md) describes one sprint. The [Python e
 
 All three may originate, challenge, extend, cut and combine ideas. That gives a surprising alternative three chances to emerge. The Narrator frames the problem and writes the result. Keeping it outside the vote protects dissent.
 
-## 3. A shared, append-only Canvas
+## 3. A shared, append-only Standoff
 
 The opening Narrator writes a neutral Stage in 3–5 lines covering what is fixed, open and at stake. For the blind opening, each writer sees the Stage, its own instructions and the same read-only context. Separate calls prevent the first answer from anchoring the others. Keep the stop token out of these prompts.
 
@@ -55,7 +55,7 @@ The closing Narrator receives the Stage and only the winning pitch and its cited
 
 Use the same read-only material for all writers. Treat retrieved text as evidence, label unsupported assumptions and keep speculative ideas available. Live endpoints receive the supplied context. Review what you share.
 
-The CLI runs once by default. Persistent mode repeats the same sprint after an interval, rereads notes and carries the previous decision to the voices. The opening Narrator also sees the previous record and up to six prior Canvas lines. It receives at most the latest 4,000 characters of pending flags. The complete pending list stays in the file. Optional snapshots are backups only.
+The CLI runs once by default. Persistent mode repeats the same sprint after an interval, rereads notes and carries the previous decision to the voices. The opening Narrator also sees the previous record and up to six prior Standoff lines. It receives at most the latest 4,000 characters of pending flags. The complete pending list stays in the file. Optional snapshots are backups only.
 
 ## 8. Explicitly cut from v1
 

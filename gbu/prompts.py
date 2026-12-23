@@ -19,7 +19,7 @@ LINE = """Add one new line of 1–3 concise sentences. Cite the existing labels 
 Do not copy or lightly restate an existing line.
 Format: {label} → {other}1: your idea (separate multiple targets with commas).
 Only if you have nothing genuinely new, return exactly PASS: no new line"""
-PITCH = """Submit ONE final pitch in 1–2 sentences on one line. Cite its Canvas labels first.
+PITCH = """Submit ONE final pitch in 1–2 sentences on one line. Cite its Standoff labels first.
 Do not copy or lightly restate an existing line.
 Format: G1, B1: your concrete proposal (use the actual supporting labels)."""
 VOTE = """Choose exactly one of {choices}. Never vote for yourself. Return only JSON: {{"vote":"<letter>"}}.
