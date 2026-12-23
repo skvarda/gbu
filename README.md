@@ -8,7 +8,7 @@ Give them a decision you're stuck on. Get one `gbu.md` with the call up top and 
 
 **Scripted offline demo · No model was called.**
 
-![GBU rejects a self-vote, breaks a three-way tie with a die roll and shows the decision and signed Canvas](docs/demo.gif)
+![GBU rejects a self-vote, breaks a three-way tie with a die roll and shows the verdict and signed Standoff](docs/demo.gif)
 
 > **How do we fund a popular open-source CLI without ruining it?**
 >
@@ -17,20 +17,20 @@ Give them a decision you're stuck on. Get one `gbu.md` with the call up top and 
 > **U2 → G1, U1** · A red check gives me homework. Send me a PR that turns it green.\
 > **B2 → G1** · Five hundred repos? Start with one team, one repo, one flat fee.
 >
-> **Decision** · Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
+> **The Verdict** · Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
 
 Good tries to vote for itself. Python rejects the ballot. The corrected vote splits 1–1–1, and a seeded die roll picks Ugly. [Read all six lines and the ruling](docs/offline-demo.md) · [See the live local example](docs/live-example.md).
 
 **Live local run** · Ollama with `qwen4`; [read the full output](docs/live-example.md).
 
-Its sharpest turn is using the janitorial supply invoice as an anonymous 2am census. Blind openings keep the first pitch from anchoring the others, and rival-only votes make every voice weigh an alternative before the Narrator writes the decision. This is the design rationale, not a measured advantage; Sean can add a real single-shot comparison run later.
+Its sharpest turn is using the janitorial supply invoice as an anonymous 2am census. Blind openings keep the first pitch from anchoring the others, and rival-only votes make every voice weigh an alternative before the Narrator writes `The Verdict`. This is the design rationale, not a measured advantage; a real single-shot comparison run is not included yet.
 
 ## Why give the first idea a head start?
 
 Put three agents in one thread and the first decent answer can become the plan. By the third “great point,” everyone’s polishing it. What would the other two have said if they’d never seen it?
 
-- **Open blind.** A neutral Narrator sets the Stage. Good looks for upside, Bad cuts a weak assumption, and Ugly asks what people will actually do. Each writes before seeing anyone else's answer.
-- **Argue on one page.** GBU shuffles the speaking order each round. Every line on the append-only Canvas is signed. A reply like `U2 → G1, U1` points straight to the ideas it challenges or builds on. No digging through three chat logs.
+- **Open blind.** A neutral Narrator opens `The Stage`. Good looks for upside, Bad cuts a weak assumption, and Ugly asks what people will actually do. Each writes before seeing anyone else's answer.
+- **Argue on one page.** GBU shuffles the speaking order each round. Every line on the append-only Standoff is signed. A reply like `U2 → G1, U1` points straight to the ideas it challenges or builds on. No digging through three chat logs.
 - **Give each writer one vote.** Each makes a final pitch and must back one of the other two. A 2–1 winner stands, with the dissent in print. The Narrator writes up the winning thread and has no vote or veto.
 - **Admit a tie.** At 1–1–1, you decide if a voter flags a specific cost that's hard to undo or a change to the premise. Otherwise the CLI rolls a three-sided die and records the draw. You can see exactly where agreement ran out.
 
@@ -144,7 +144,7 @@ Copy [gbu.example.toml](gbu.example.toml) to `gbu.toml` and pass `--config gbu.t
 gbu --config gbu.toml --mode persistent --interval 1800 --context-dir ./notes --snapshot-dir ./snapshots
 ```
 
-Persistent mode starts immediately and waits 1,800 seconds between attempts. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior Canvas lines. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
+Persistent mode starts immediately and waits 1,800 seconds between attempts. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior lines from `The Standoff`. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
 
 The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, symlinks, its output and configured backups. It has no telemetry or built-in web search. The trace and output may contain sensitive material.
 
@@ -154,6 +154,6 @@ The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, s
 
 No scoring rubric. No LLM judge grading its own homework. No Chairman who can overrule the vote. No dashboard to maintain. The room stops after three passes in one round or at the round limit (six by default).
 
-The CLI has **zero runtime dependencies** beyond Python. One **`gbu.md`** holds the decision, the dissent and the signed Canvas. That's the entire live state.
+The CLI has **zero runtime dependencies** beyond Python. One **`gbu.md`** holds `The Verdict`, `On the Record` and the signed lines under `The Standoff`. That's the entire live state.
 
 [Design and non-goals](docs/design.md) · [Voice prompts](gbu/prompts.py) · [Contributing](CONTRIBUTING.md) · [CI](.github/workflows/ci.yml) · [MIT license](LICENSE)
