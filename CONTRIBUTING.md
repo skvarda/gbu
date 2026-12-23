@@ -1,6 +1,6 @@
 # Contributing to GBU
 
-Start with the [portable skill](SKILL.md) and [design](docs/design.md), especially Section 8. Keep the skill usable on its own and the CLI standard-library only. Both use an append-only Canvas, one vote per writer and one Markdown file for live state.
+Start with the [portable skill](skills/gbu/SKILL.md) and [design](docs/design.md), especially Section 8. Keep the skill usable on its own and the CLI standard-library only. Both use an append-only Canvas, one vote per writer and one Markdown file for live state.
 
 For changes to the decision rules, check the skill against [the prompts](gbu/prompts.py) and [the engine](gbu/loop.py). Distinguish simulated chat behavior from checks enforced in code.
 

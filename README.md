@@ -4,7 +4,7 @@
 
 Give them a decision you're stuck on. Get one `gbu.md` with the call up top and every argument underneath.
 
-[Use the skill](SKILL.md) · [Run the CLI](#2-run-the-headless-python-cli) · [Read the full demo](docs/offline-demo.md)
+[Use the skill](skills/gbu/SKILL.md) · [Run the CLI](#2-run-the-headless-python-cli) · [Read the full demo](docs/offline-demo.md)
 
 **Scripted offline demo · No model was called.**
 
@@ -38,15 +38,15 @@ The three-way standoff comes from *The Good, the Bad and the Ugly*. The other in
 
 ## 1. Use it in your agent or chat
 
-Open [SKILL.md](SKILL.md), choose **Raw**, and paste the instructions into a fresh conversation with your brief. Try the same question as the demo and see where your room lands.
+Open [skills/gbu/SKILL.md](skills/gbu/SKILL.md), choose **Raw**, and paste the instructions into a fresh conversation with your brief. Try the same question as the demo and see where your room lands.
 
 > Run GBU for two rounds. How do we fund a popular open-source CLI without ruining it? Every command must stay free. Return the complete gbu.md.
 
 | Platform | How to start |
 | --- | --- |
-| Claude Code | Run `claude plugin marketplace add skvarda/gbu`, then `claude plugin install gbu@skvarda-gbu`. As a fallback, copy [SKILL.md](SKILL.md) to `~/.claude/skills/gbu/SKILL.md` and invoke `/gbu`. |
-| Codex | Ask it to read this checkout's `SKILL.md`, or invoke the [installed skill](https://developers.openai.com/codex/skills/) with `$gbu`. |
-| Cursor | Attach `SKILL.md` to the agent conversation and ask it to run GBU. |
+| Claude Code | Run `claude plugin marketplace add skvarda/gbu`, then `claude plugin install gbu@skvarda-gbu`. As a fallback, copy [skills/gbu/SKILL.md](skills/gbu/SKILL.md) to `~/.claude/skills/gbu/SKILL.md` and invoke `/gbu`. |
+| Codex | Ask it to read this checkout's `skills/gbu/SKILL.md`, or invoke the [installed skill](https://developers.openai.com/codex/skills/) with `$gbu`. |
+| Cursor | Attach `skills/gbu/SKILL.md` to the agent conversation and ask it to run GBU. |
 | Grok | Attach the file or paste its contents before your brief. |
 | Claude or any plain chat | Paste the instructions and brief together. Save the returned Markdown as `gbu.md`. |
 
@@ -91,7 +91,7 @@ On Windows PowerShell, use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1
 
 Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter, Groq or Together. Choose one command below and use a model ID your server offers.
 
-**Local models.** GBU defaults to `qwen2.5:7b` on Ollama for a quick smoke test. Small 7B models can repeat earlier lines and converge on identical pitches. For more distinct voices, try a larger local model (14B–35B+), a stronger hosted model or the [agent skill](SKILL.md).
+**Local models.** GBU defaults to `qwen2.5:7b` on Ollama for a quick smoke test. Small 7B models can repeat earlier lines and converge on identical pitches. For more distinct voices, try a larger local model (14B–35B+), a stronger hosted model or the [agent skill](skills/gbu/SKILL.md).
 
 Thinking models take longer because they reason before each turn. GBU reads only `message.content`, so Ollama’s separate `message.reasoning` field needs no extra setup.
 

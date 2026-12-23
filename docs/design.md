@@ -4,7 +4,7 @@
 
 Good, Bad, and Ugly develops a brief from three perspectives. A run produces a finished concept, or one unresolved question when a consequential tie needs a human. The full debate remains available underneath the result. A proposal never authorizes external action.
 
-The [portable skill](../SKILL.md) describes one sprint. The [Python engine](../gbu/loop.py) enforces the rules with independent requests, validation and programmatic randomness. It can use one model for every role or assign different models on the same endpoint.
+The [portable skill](../skills/gbu/SKILL.md) describes one sprint. The [Python engine](../gbu/loop.py) enforces the rules with independent requests, validation and programmatic randomness. It can use one model for every role or assign different models on the same endpoint.
 
 ## 2. Equal creative roles
 
