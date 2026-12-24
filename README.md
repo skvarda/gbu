@@ -6,6 +6,24 @@ Give them a decision you're stuck on. Get one `gbu.md` with the call up top and 
 
 [Use the skill](skills/gbu/SKILL.md) · [Run the CLI](#2-run-the-headless-python-cli) · [Read the full demo](docs/offline-demo.md)
 
+### Try one round in chat
+
+Copy this into any chat and swap the first line for a decision you're facing (or run it as-is):
+
+```text
+Decision: Should we ship the breaking change this week or hold it for the next major release? I'm leaning toward shipping now to unblock users.
+
+Run one quick round of GBU (simulated in a single chat; no links or setup needed):
+- Good: build the strongest upside and momentum case. Name one useful thing it deliberately gives up.
+- Bad: cut the weakest assumption or turn a flaw into the real option. Name one useful thing it deliberately gives up.
+- Ugly: optimize for shortcuts, incentives, and how people actually behave. Name one useful thing it deliberately gives up.
+
+Keep each voice to 1–2 crisp sentences. No polite filler.
+End with a Markdown note (100 words max) that leads with one recommendation, then states one thing to check today and which result would flip the call.
+```
+
+Want the full multi-round standoff with blind openings, rival-only votes, and `gbu.md`? [Run the full GBU skill](skills/gbu/SKILL.md).
+
 **Scripted offline demo · No model was called.**
 
 ![GBU rejects a self-vote, breaks a three-way tie with a die roll and shows the verdict and signed Standoff](docs/demo.gif)
