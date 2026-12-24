@@ -5,6 +5,7 @@ import re
 import secrets
 from collections import Counter
 from dataclasses import dataclass
+from itertools import groupby
 
 from . import prompts
 
@@ -238,7 +239,12 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
                        lambda raw: closing(raw, winner))
     title = (topic or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72]
     stage_md = "  \n".join(opening.splitlines())
-    receipt = "  \n".join(map(str, canvas))
+    receipt = []
+    for number, lines in groupby(canvas, key=lambda line: line.label[1:]):
+        suffix = " (blind)" if number == "1" else ""
+        receipt.append(f"### Round {number}{suffix}")
+        receipt.extend(map(str, lines))
+    standoff_md = "\n\n".join(receipt)
     return (f"# GBU: {title}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
-            f"---\n\n## The Standoff\n{receipt}\n")
+            f"---\n\n## The Standoff\n\n{standoff_md}\n")

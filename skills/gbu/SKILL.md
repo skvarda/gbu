@@ -5,11 +5,11 @@ description: Run Good, Bad, and Ugly when someone asks for GBU or wants three cr
 
 # Good, Bad, and Ugly
 
-Run one three-way standoff on the supplied brief. If the brief is missing, ask what to decide. Return one `gbu.md`. The decision is a proposal. Do not carry it out.
+Start every three-way standoff fresh from the supplied brief. Do not read, summarize or reuse an existing `gbu*.md` file unless the user explicitly asks to resume it. If they ask to resume without naming a file, ask which file to use. If the brief is missing, ask what to decide. Return one `gbu.md`. The decision is a proposal. Do not carry it out.
 
 ## Quick context scan
 
-Before opening `The Stage`, if tools are available, do a quick read-only scan of the workspace and any files the user pointed at: top-level layout, README and relevant `.md` or `.txt` notes. Share relevant context and constraints equally with G, B and U. Do not write config files or run a multi-step onboarding wizard. Ask one concise clarifying question only if the brief or a hard constraint is missing; otherwise start.
+Start fresh from the supplied brief. Before opening `The Stage`, if tools are available, do a quick read-only scan of the workspace and any files the user pointed at: top-level layout, README and relevant `.md` or `.txt` notes. Do not read, summarize or reuse existing `gbu*.md` files unless the user explicitly asks to resume one. If they ask to resume without naming a file, ask which file to use. Share relevant context and constraints equally with G, B and U. Do not write config files or run a multi-step onboarding wizard. Ask one concise clarifying question if the brief or a hard constraint is missing.
 
 ## Choose the execution mode
 
@@ -52,17 +52,17 @@ def shuffle():
 
 **Round 1.** Call G, B and U separately. Send each only its lens, `The Stage`, the same read-only context and this instruction with its own label substituted.
 
-> Invent one independent angle. Write one signed line of 1–3 concise sentences, up to 1000 characters of prose. Use the format `G1: your idea`. Label assumptions. Skip polite filler.
+> Invent one independent angle. Name one useful thing your proposal deliberately gives up. Write one signed line of 1–3 concise sentences, up to 1000 characters of prose. Use the format `G1: your idea`. Label assumptions. Skip polite filler.
 
 Keep the literal token `PASS` out of every opening request, including context and retries. Do not forward this entire skill, the raw brief or sibling answers. Collect all three substantive lines before revealing any. Append in shuffled order.
 
-**Rounds 2–N.** Default to six total rounds including the opening. In the new order, each voice sees `The Stage`, context and current `The Standoff`, including earlier turns this round. Append exactly one line such as `B2 → G1, U1: Cut the queue by moving pickup outside.` The signer is the speaker and the number is the round. Require existing targets, 1–3 concise sentences and at most 1000 characters of prose. Never change or delete a previous line.
+**Rounds 2–N.** Default to six total rounds including the opening. In the new order, each voice sees `The Stage`, context and current `The Standoff`, including earlier turns this round. Make one concrete change and cite only the line labels needed for that change. Append exactly one line such as `B2 → G1, U1: Cut the queue by moving pickup outside.` The signer is the speaker and the number is the round. Require existing targets, 1–3 concise sentences and at most 1000 characters of prose. Never change or delete a previous line.
 
 Only a standalone `PASS: no new line` signals no new contribution. Log it without appending it. Stop after three such replies in the same round or at the cap.
 
 ## 3. Pitch and vote
 
-Collect one independent pitch per voice from the final Standoff. Use `Pitch G (from G1, B2): …` with the actual owner and supporting labels. Require 1–2 sentences, at most 1000 characters of prose. Show all three pitches in the same shuffled order to every voter. Withhold other votes.
+Collect one independent pitch per voice from the final Standoff. Commit to one concrete proposal and cite only the line labels needed for it. Use `Pitch G (from G1, B2): …` with the actual owner and supporting labels. Require 1–2 sentences, at most 1000 characters of prose. Show all three pitches in the same shuffled order to every voter. Withhold other votes.
 
 Each voice returns one JSON object such as `{"vote":"B"}`. Allow exactly one letter naming **another** pitch. Reject self-votes, duplicate keys, extra votes and unknown fields. Only `flag` is optional. For any malformed answer at any step, request one correction from that voice. If it fails again, report the failure and leave existing output intact.
 
@@ -81,7 +81,7 @@ Check one ballot each from G, B and U. Tally by owner and log the votes and coun
 
 ## 4. Close and deliver
 
-Give the Narrator only `The Stage`, the winning pitch and its cited lines. Write a short, committed paragraph with no invention, override or blending. If flagged, give the Narrator `The Stage` and the tied pitches instead and ask only the unresolved question. Fill `On the Record` from the validated result. Use `None` for unused entries. Preserve all signed lines in `The Standoff` in order.
+Give the Narrator only `The Stage`, the winning pitch and its cited lines. Write a short, committed paragraph with no invention, override or blending. If flagged, give the Narrator `The Stage` and the tied pitches instead and ask only the unresolved question. Fill `On the Record` from the validated result. Use `None` for unused entries. Group signed lines in `The Standoff` by round, keep speaking order within each round and separate entries with a blank line.
 
 ```markdown
 # GBU: <short title>
@@ -102,7 +102,20 @@ Stakes: …
 ---
 
 ## The Standoff
-<every signed line in speaking order>
+
+### Round 1 (blind)
+
+G1: …
+
+B1: …
+
+U1: …
+
+### Round 2
+
+B2 → G1: …
+
+U2 → B2: …
 ```
 
 In the final response, present The Verdict and On the Record. Link every file created, including `gbu.md`, companion docs and snapshots, with a clickable link where supported or the exact path otherwise. Briefly list the context files read.

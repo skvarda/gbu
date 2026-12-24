@@ -45,14 +45,23 @@ def test_blind_opening_and_unanimous_stop():
     assert len(blind) == 3
     for _, system, user in blind:
         assert "PASS" not in system + user
+        assert "Name one useful thing your proposal deliberately gives up." in system
         assert "## The Stage" in user and STAGE in user and "notes" in user
         assert "raw brief" not in user and "Canvas" not in user
         assert all(line not in user for line in OPEN.values())
     assert len(room.prompts("line")) == 3
-    for step in ("line", "pitch"):
-        assert all("Do not copy or lightly restate" in system for _, system, _ in room.prompts(step))
+    for _, system, _ in room.prompts("line"):
+        assert "Make one concrete change." in system
+        assert "Cite only the line labels needed for that change" in system
+        assert "Do not copy or lightly restate" in system
     assert "PASS" not in doc
+    assert "### Round 2" not in doc
     assert sorted(r for r, _, _ in room.prompts("pitch")) == list("BGU")
+    for _, system, _ in room.prompts("pitch"):
+        assert "Commit to one concrete proposal." in system
+        assert "Cite only the line labels needed for it." in system
+        assert "Make one concrete change" not in system
+        assert "Do not copy or lightly restate" not in system
     for _, _, user in room.prompts("vote"):
         for r in "GBU":
             assert f"Pitch {r} (from {r}1)" in user
@@ -88,6 +97,17 @@ def test_rounds_are_shuffled_and_sequential(capsys):
             assert sorted(order, key=lambda r: user.index(f"Pitch {r}")) == order
         orders.append([r for r, _, _ in calls])
         assert "B3 → B2: Make it dusk." in doc
+        standoff = doc.split("## The Standoff\n\n", 1)[1]
+        assert standoff.rstrip("\n").split("\n\n") == [
+            "### Round 1 (blind)",
+            *(f"{r}1: {OPEN[r]}" for r in orders[-1][:3]),
+            "### Round 2",
+            "B2 → G1: Loan the drill by noon.",
+            "### Round 3",
+            "B3 → B2: Make it dusk.",
+        ]
+        assert "### Round" not in room.prompts("pitch")[0][2]
+        assert "B3 → B2: Make it dusk.\n" in trace
         for i, (_, _, user) in enumerate(calls[3:6]):
             assert ("Loan the drill" in user) == (orders[-1][3:6].index("B") < i)
     assert orders[0] != orders[1]

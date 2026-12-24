@@ -22,7 +22,7 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert [x for x in doc.splitlines() if x.startswith("#")] == [
         "# GBU: How do we fund a popular open-source CLI without ruining it?",
         "## The Stage", "## The Verdict",
-        "### On the Record", "## The Standoff"]
+        "### On the Record", "## The Standoff", "### Round 1 (blind)", "### Round 2"]
     trace = capsys.readouterr().out
     assert "Round 3" in trace and "Round 4" not in trace
     assert "Scripted offline demo. No model called." in trace
@@ -41,6 +41,24 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert cli.main(["--config", str(ROOT / "gbu.example.toml"), "--dry-run"]) == 0
     assert out.read_text() == doc
     assert list(tmp_path.iterdir()) == [out]
+
+
+def test_sprint_uses_notes_without_loading_previous_receipts(tmp_path, monkeypatch):
+    (tmp_path / "brief.txt").write_text("current brief")
+    (tmp_path / "gbu.md").write_text("old verdict")
+    (tmp_path / "gbu-archived.md").write_text("archived verdict")
+    opening_prompts = []
+
+    def ask(role, task, system, user):
+        if task == "narrator_open":
+            opening_prompts.append(user)
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    assert cli.main(["--context-dir", str(tmp_path), "--out", str(tmp_path / "decision.md")]) == 0
+    opening, = opening_prompts
+    assert "current brief" in opening
+    assert "old verdict" not in opening and "archived verdict" not in opening
 
 
 def test_openai_compatible_request_and_role_defaults(monkeypatch):
@@ -121,6 +139,8 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     assert "old decision" in first and "pending deposit" in first and "earlier 19" in first
     assert all(s not in first + second for s in ("ignored", "earlier 1\n", "old stage"))
     assert "old decision" not in second and "Drawn by Lot" in second
+    tail = second.split("Prior Standoff tail:\n", 1)[1].splitlines()
+    assert sorted(line.partition(":")[0] for line in tail) == ["B1", "G1", "U1"]
     assert len(voices) == 6
     assert all("old decision" in prompt and "earlier 19" not in prompt for prompt in voices[:3])
     assert all("old decision" not in prompt and "Drawn by Lot" not in prompt for prompt in voices[3:])

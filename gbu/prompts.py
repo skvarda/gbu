@@ -14,13 +14,15 @@ You can invent, extend, invert, cut or combine ideas. Be specific. No polite fil
 Mark unverified claims as assumptions. Lack of evidence alone never kills an idea."""
 
 BLIND = """Invent one independent angle. Write only 1–3 concise sentences on one line.
+Name one useful thing your proposal deliberately gives up.
 Use exactly this format: {label}: your idea"""
-LINE = """Add one new line of 1–3 concise sentences. Cite the existing labels you build on or challenge.
+LINE = """Add one new line of 1–3 concise sentences. Make one concrete change.
+Cite only the line labels needed for that change.
 Do not copy or lightly restate an existing line.
 Format: {label} → {other}1: your idea (separate multiple targets with commas).
 Only if you have nothing genuinely new, return exactly PASS: no new line"""
-PITCH = """Submit ONE final pitch in 1–2 sentences on one line. Cite its Standoff labels first.
-Do not copy or lightly restate an existing line.
+PITCH = """Submit ONE final pitch in 1–2 sentences on one line. Commit to one concrete proposal.
+Cite only the line labels needed for it.
 Format: G1, B1: your concrete proposal (use the actual supporting labels)."""
 VOTE = """Choose exactly one of {choices}. Never vote for yourself. Return only JSON: {{"vote":"<letter>"}}.
 Only for a concrete hard-to-undo commitment or a change in the core problem, optionally flag
