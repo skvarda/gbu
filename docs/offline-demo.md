@@ -21,9 +21,19 @@ Keep every command free. Sell a green build. Pilot it with one team. For a flat 
 ---
 
 ## The Standoff
-B1: Scrap the Pro tier. Sell an hour with a maintainer.\
-G1: Show a team which of its 500 repos will break before we ship a release.\
-U1: If an upgrade breaks my build, I pin the old version and go to lunch.\
-G2 → B1: Selling hours costs us more weekends. Sell nightly upgrade checks.\
-U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green.\
+
+### Round 1 (blind)
+
+B1: Scrap the Pro tier. Sell an hour with a maintainer.
+
+G1: Show a team which of its 500 repos will break before we ship a release.
+
+U1: If an upgrade breaks my build, I pin the old version and go to lunch.
+
+### Round 2
+
+G2 → B1: Selling hours costs us more weekends. Sell nightly upgrade checks.
+
+U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green.
+
 B2 → G1: Five hundred repos? Start with one team, one repo, one flat fee.

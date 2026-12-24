@@ -19,7 +19,8 @@ def read_notes(folder, out, backups):
     notes = []
     for path in sorted(folder.rglob("*")):
         relative = path.relative_to(folder)
-        if (path.suffix.lower() not in {".md", ".txt"} or path.is_symlink() or not path.is_file()
+        if (path.suffix.lower() not in {".md", ".txt"} or path.match("gbu*.md")
+                or path.is_symlink() or not path.is_file()
                 or any(part.startswith(".") for part in relative.parts)
                 or path.resolve() == out.resolve() or (backups and backups.resolve() in path.resolve().parents)):
             continue
@@ -36,7 +37,8 @@ def carry(previous):
     # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
     if len(pending) > 4000:
         artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
-    tail = "\n".join(canvas.strip().splitlines()[-6:])
+    entries = [line for line in canvas.splitlines() if line.strip() and not line.startswith("### ")]
+    tail = "\n".join(entries[-6:])
     previous = f"Previous decision (read-only):\n{artifact}\nPrior Standoff tail:\n{tail}"
     return previous, "" if pending == "None" else pending
 
