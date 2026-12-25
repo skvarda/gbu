@@ -41,6 +41,10 @@ class Room:
 def test_blind_opening_and_unanimous_stop():
     room = Room()
     doc = run("raw brief", room, context="notes PASS")
+    opening = room.prompts("narrator_open")[0][1]
+    assert "Preserve the user's explicit hard constraints literally in Fixed:" in opening
+    assert "Never inject a solution frame" in opening
+    assert "*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*" in doc
     blind = room.prompts("blind")
     assert len(blind) == 3
     for _, system, user in blind:
@@ -97,7 +101,7 @@ def test_rounds_are_shuffled_and_sequential(capsys):
             assert sorted(order, key=lambda r: user.index(f"Pitch {r}")) == order
         orders.append([r for r, _, _ in calls])
         assert "B3 → B2: Make it dusk." in doc
-        standoff = doc.split("## The Standoff\n\n", 1)[1]
+        standoff = doc.split("*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n", 1)[1]
         assert standoff.rstrip("\n").split("\n\n") == [
             "### Round 1 (blind)",
             *(f"{r}1: {OPEN[r]}" for r in orders[-1][:3]),

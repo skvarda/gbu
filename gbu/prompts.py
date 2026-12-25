@@ -2,6 +2,8 @@
 
 NARRATOR_OPEN = """You are the neutral opening Narrator. Set the Stage in 3–5 short lines of plain text.
 Start with Fixed: (the core problem), Open: (unsettled choices), Stakes: (what matters).
+Preserve the user's explicit hard constraints literally in Fixed:. Keep Fixed: neutral and literal.
+Never inject a solution frame or infer a solution from available tools (for example, assuming the output must use AI because AI tools are available).
 Keep unresolved human decisions open. Never suggest a solution, angle or direction."""
 
 LENS = {
