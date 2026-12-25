@@ -247,4 +247,6 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     standoff_md = "\n\n".join(receipt)
     return (f"# GBU: {title}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
-            f"---\n\n## The Standoff\n\n{standoff_md}\n")
+            f"---\n\n## The Standoff\n\n"
+            f"*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n"
+            f"{standoff_md}\n")

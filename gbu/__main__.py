@@ -37,7 +37,8 @@ def carry(previous):
     # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
     if len(pending) > 4000:
         artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
-    entries = [line for line in canvas.splitlines() if line.strip() and not line.startswith("### ")]
+    entries = [line for line in canvas.splitlines()
+               if line.strip() and not line.startswith(("### ", "*Format:"))]
     tail = "\n".join(entries[-6:])
     previous = f"Previous decision (read-only):\n{artifact}\nPrior Standoff tail:\n{tail}"
     return previous, "" if pending == "None" else pending

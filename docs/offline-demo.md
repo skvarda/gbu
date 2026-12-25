@@ -22,6 +22,8 @@ Keep every command free. Sell a green build. Pilot it with one team. For a flat 
 
 ## The Standoff
 
+*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*
+
 ### Round 1 (blind)
 
 B1: Scrap the Pro tier. Sell an hour with a maintainer.
