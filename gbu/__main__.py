@@ -41,6 +41,7 @@ def carry(previous):
     if len(pending) > 4000:
         artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
     canvas = standoff[0].partition("\n<!-- Run trace\n")[0] if standoff else ""
+    # Older receipts can include a format legend before their round headings.
     entries = [line for line in canvas.splitlines()
                if line.strip() and not line.startswith(("### ", "*Format:"))]
     tail = "\n".join(entries[-6:])

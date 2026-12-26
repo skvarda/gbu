@@ -14,11 +14,11 @@ Copy this into any chat and swap the first line for a decision you're facing (or
 Decision: Should we ship the breaking change this week or hold it for the next major release? I'm leaning toward shipping now to unblock users.
 
 Run one quick round of GBU (simulated in a single chat; no links or setup needed):
-- Good: build the strongest upside and momentum case. Name one useful thing it deliberately gives up.
-- Bad: cut the weakest assumption or turn a flaw into the real option. Name one useful thing it deliberately gives up.
-- Ugly: optimize for shortcuts, incentives, and how people actually behave. Name one useful thing it deliberately gives up.
+- Good: push ambition, craft and non-obvious upside.
+- Bad: attack what breaks and what is too generic or forgettable to matter. Why would anyone care or switch?
+- Ugly: hunt for unfair leverage, contrarian angles and hacks that use real behavior or distribution channels.
 
-Keep each voice to 1–2 crisp sentences. No polite filler.
+Give each voice 1–2 crisp sentences to commit to a sharp, non-obvious stance that fits the brief and respects its fixed constraints. No polite filler.
 End with a Markdown note (100 words max) that leads with one recommendation, then states one thing to check today and which result would flip the call.
 ```
 
@@ -30,10 +30,15 @@ Want the full multi-round standoff with blind openings, rival-only votes, and a 
 
 > **How do we fund a popular open-source CLI without ruining it?**
 >
-> **G1** · Show a team which of its 500 repos will break before we ship a release.\
-> **U1** · If an upgrade breaks my build, I pin the old version and go to lunch.\
-> **U2 → G1, U1** · A red check gives me homework. Send me a PR that turns it green.\
-> **B2 → G1** · Five hundred repos? Start with one team, one repo, one flat fee.
+> **Round 1 (blind)**
+>
+> **Good**: Show a team which of its 500 repos will break before we ship a release.\
+> **Ugly**: If an upgrade breaks my build, I pin the old version and go to lunch.
+>
+> **Round 2**
+>
+> **Ugly** *(on Good R1, Ugly R1)*: A red check gives me homework. Send me a PR that turns it green.\
+> **Bad** *(on Good R1)*: Five hundred repos? Start with one team, one repo, one flat fee.
 >
 > **The Verdict** · Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
 
@@ -47,9 +52,9 @@ Its sharpest turn is using the janitorial supply invoice as an anonymous 2am cen
 
 Put three agents in one thread and the first decent answer can become the plan. By the third “great point,” everyone’s polishing it. What would the other two have said if they’d never seen it?
 
-- **Open blind.** A neutral Narrator opens `The Stage`. Good looks for upside, Bad cuts a weak assumption, and Ugly asks what people will actually do. Each writes before seeing anyone else's answer.
-- **Argue on one page.** GBU shuffles the speaking order each round. Every line on the append-only Standoff is signed. A reply like `U2 → G1, U1` points straight to the ideas it challenges or builds on. No digging through three chat logs.
-- **Give each writer one vote.** Each makes a final pitch and must back one of the other two. A 2–1 winner stands, with the dissent in print. The Narrator writes up the winning thread and has no vote or veto.
+- **Open blind.** A neutral Narrator opens `The Stage`. Good pushes ambition and craft, Bad challenges what breaks or fails to matter, and Ugly looks for leverage in how people behave. Each commits to a distinct stance before seeing anyone else's answer.
+- **Argue on one page.** GBU shuffles the speaking order each round. The Standoff names the speaker and the turns they respond to, as in **Ugly** *(on Good R1, Ugly R1)*.
+- **Give each writer one vote.** Each makes a final pitch and must back one of the other two, favoring a non-obvious idea with leverage that survives scrutiny. A 2–1 winner stands, with the dissent in print. The Narrator writes up the winning thread and has no vote or veto.
 - **Admit a tie.** At 1–1–1, you decide if a voter flags a specific cost that's hard to undo or a change to the premise. Otherwise the CLI rolls a three-sided die and records the draw. You can see exactly where agreement ran out.
 
 The three-way standoff comes from *The Good, the Bad and the Ugly*. The other influences are [LLM Council](https://github.com/karpathy/llm-council), multi-agent debate, [Ralph](https://github.com/snarktank/ralph)-style loops, Delphi's independent first answers and the shared blackboard.

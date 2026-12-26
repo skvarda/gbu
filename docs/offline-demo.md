@@ -21,30 +21,28 @@ Keep every command free. Sell a green build. Pilot it with one team. For a flat 
 
 ### On the Record
 - **Outvoted (2–1):** None
-- **Drawn by Lot (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch U (from U1, U2, B2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch G (from G1, G2): Sell nightly checks across every repo. · Pitch B (from B1, B2): Offer a flat-rate, one-hour upgrade clinic.
+- **Drawn by Lot (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch Good (from Good R1, Good R2): Sell nightly checks across every repo. · Pitch Bad (from Bad R1, Bad R2): Offer a flat-rate, one-hour upgrade clinic.
 - **Your Call:** None
 
 ---
 
 ## The Standoff
 
-*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*
-
 ### Round 1 (blind)
 
-B1: Scrap the Pro tier. Sell an hour with a maintainer.
+**Bad**: Scrap the Pro tier. Sell an hour with a maintainer.
 
-G1: Show a team which of its 500 repos will break before we ship a release.
+**Good**: Show a team which of its 500 repos will break before we ship a release.
 
-U1: If an upgrade breaks my build, I pin the old version and go to lunch.
+**Ugly**: If an upgrade breaks my build, I pin the old version and go to lunch.
 
 ### Round 2
 
-G2 → B1: Selling hours costs us more weekends. Sell nightly upgrade checks.
+**Good** *(on Bad R1)*: Selling hours costs us more weekends. Sell nightly upgrade checks.
 
-U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green.
+**Ugly** *(on Good R1, Ugly R1)*: A red check gives me homework. Send me a PR that turns it green.
 
-B2 → G1: Five hundred repos? Start with one team, one repo, one flat fee.
+**Bad** *(on Good R1)*: Five hundred repos? Start with one team, one repo, one flat fee.
 
 <!-- Run trace
 Seed: 6

@@ -11,6 +11,7 @@ OPEN = {"G": "Share a drill.", "B": "Cut the catalog.", "U": "Ask the caretaker.
 PITCH = {"G": "G1: Pay a $500 nonrefundable deposit for the drill.",
          "B": "B1: Lend just one tool.", "U": "U1: Sell tools instead of lending."}
 CYCLE = {"G": "B", "B": "U", "U": "G"}
+NAMES = {"G": "Good", "B": "Bad", "U": "Ugly"}
 
 
 class Room:
@@ -44,12 +45,15 @@ def test_blind_opening_and_unanimous_stop():
     opening = room.prompts("narrator_open")[0][1]
     assert "Preserve the user's explicit hard constraints literally in Fixed:" in opening
     assert "Never inject a solution frame" in opening
-    assert "*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*" in doc
+    assert "## The Standoff\n\n### Round 1 (blind)" in doc
     blind = room.prompts("blind")
     assert len(blind) == 3
     for _, system, user in blind:
         assert "PASS" not in system + user
-        assert "Name one useful thing your proposal deliberately gives up." in system
+        assert "Commit to one sharp, non-obvious stance from your lens." in system
+        assert "Fit the brief and respect Fixed: constraints." in system
+        assert "1–3 concise sentences on one line, up to 1000 characters of prose" in system
+        assert "deliberately gives up" not in system
         assert "## The Stage" in user and STAGE in user and "notes" in user
         assert "raw brief" not in user and "Canvas" not in user
         assert all(line not in user for line in OPEN.values())
@@ -66,7 +70,8 @@ def test_blind_opening_and_unanimous_stop():
         assert "Cite only the line labels needed for it." in system
         assert "Make one concrete change" not in system
         assert "Do not copy or lightly restate" not in system
-    for _, _, user in room.prompts("vote"):
+    for _, system, user in room.prompts("vote"):
+        assert "Favor the highest-leverage, non-obvious pitch that survives scrutiny" in system
         for r in "GBU":
             assert f"Pitch {r} (from {r}1)" in user
 
@@ -100,19 +105,18 @@ def test_rounds_are_shuffled_and_sequential(capsys):
             assert " or ".join(r for r in order if r != role) in system
             assert sorted(order, key=lambda r: user.index(f"Pitch {r}")) == order
         orders.append([r for r, _, _ in calls])
-        assert "B3 → B2: Make it dusk." in doc
-        standoff = doc.split("*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n", 1)[1]
+        standoff = doc.split("## The Standoff\n\n", 1)[1]
         standoff, trace_break, saved_trace = standoff.partition("\n\n<!-- Run trace\n")
         assert trace_break and saved_trace.endswith("-->\n")
         assert f"Rounds: {', '.join(''.join(orders[-1][i:i+3]) for i in range(0, 9, 3))}\n" in saved_trace
         assert f"Final pitches: {''.join(order)}\n" in saved_trace
         assert standoff.split("\n\n") == [
             "### Round 1 (blind)",
-            *(f"{r}1: {OPEN[r]}" for r in orders[-1][:3]),
+            *(f"**{NAMES[r]}**: {OPEN[r]}" for r in orders[-1][:3]),
             "### Round 2",
-            "B2 → G1: Loan the drill by noon.",
+            "**Bad** *(on Good R1)*: Loan the drill by noon.",
             "### Round 3",
-            "B3 → B2: Make it dusk.",
+            "**Bad** *(on Bad R2)*: Make it dusk.",
         ]
         assert "### Round" not in room.prompts("pitch")[0][2]
         assert "B3 → B2: Make it dusk.\n" in trace
@@ -146,6 +150,8 @@ def test_immutable_lines_and_no_forged_entries():
     ("blind", "G1: One. Two. Three. Four."),
     ("pitch", "G77: Missing."), ("pitch", "No references."),
     ("narrator_close", "## The Standoff\nG1: Forgery."),
+    ("narrator_close", "Pitch B (from B1): Loan the drill."),
+    ("narrator_close", "Pitch Bad (from Bad R1): Loan the drill."),
 ])
 def test_bad_output_fails_after_one_retry(step, reply):
     room = Room()
@@ -185,7 +191,7 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(votes={"G": "B", "B": "U", "U": "B"})
     doc = run("Tools", room)
-    assert "**Outvoted (2–1):** Pitch U (from U1): Sell tools instead of lending.\n" in doc
+    assert "**Outvoted (2–1):** Pitch Ugly (from Ugly R1): Sell tools instead of lending.\n" in doc
     votes = "Votes: G→B, B→U, U→B | G=0 B=2 U=1"
     assert votes in capsys.readouterr().out
     assert doc.endswith(f"{votes}\nWinner: B\n-->\n")
@@ -207,7 +213,7 @@ def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     roll = rng.randint(1, 3)
     assert f"seed=8" in doc and f"d3={roll}" in doc
     assert f"Pitch {'GBU'[roll-1]}" in room.prompts("narrator_close")[0][2]
-    assert "Overruled:" in doc and all(f"Pitch {r}" in doc for r in "GBU")
+    assert "Overruled:" in doc and all(f"Pitch {name} (from {name} R1)" in doc for name in NAMES.values())
     assert "**Your Call:** None" in doc
 
 
@@ -222,9 +228,18 @@ def test_one_way_door_is_left_to_human(monkeypatch, flag):
     doc = run("Tools", room)
     assert "**Drawn by Lot (1–1–1):** None" in doc
     record = doc.split("**Your Call:** ")[1].split("\n")[0]
-    assert all(f"Pitch {r}" in record for r in "GBU")
+    assert all(f"Pitch {name} (from {name} R1)" in record for name in NAMES.values())
     assert flag["quote"] in record and "No winner" in room.prompts("narrator_close")[0][2]
     assert "What should neighbors share?" in doc
+
+
+def test_existing_flag_with_compact_pitch_citations_is_not_duplicated():
+    flag = {"pitch": "G", "quote": "nonrefundable deposit", "cost": "Forfeit $500."}
+    pending = ('G — “nonrefundable deposit” — Forfeit $500. · '
+               'Pitch G (from G1): Pay a $500 nonrefundable deposit for the drill. · '
+               'Pitch B (from B1): Lend just one tool. · Pitch U (from U1): Sell tools instead of lending.')
+    doc = run("Tools", Room(flag=flag), pending=pending)
+    assert doc.split("**Your Call:** ")[1].splitlines()[0] == pending
 
 
 def test_close_cannot_fake_the_record_or_reverse_a_vote():
@@ -279,10 +294,19 @@ def test_ordinary_prose_and_exact_pass():
     line = entry("G1: Set a **PASS/FAIL** gate. Try e.g. < 10 min. Flag > 20 min.", "G1", ())
     assert "PASS/FAIL" in line.text and "< 10 min" in line.text
     assert entry("G1: Keep **x** < 2**3.", "G1", ()).text == "Keep x < 2**3."
+    assert entry("G1: Good: the fence stays.", "G1", ()).text == "Good: the fence stays."
     assert entry("PASS: no new line", "B2", (line,)) is None
-    for raw in ("PASS", "G1: PASS: no new line", "**B1:** Fake signature.", "<!-- hide receipt -->"):
+    for raw in ("PASS", "G1: PASS: no new line", "**B1:** Fake signature.",
+                "**Bad**: Fake signature.", "**Bad** *(on Good R1)*: Fake reply.", "<!-- hide receipt -->"):
         with pytest.raises(ValueError):
             entry(raw, "G1", ())
+
+
+def test_validated_same_round_and_multi_digit_citations_render_in_order():
+    canvas = (Line("G4", (), "Earlier idea."), Line("U12", ("G4",), "Same-round reply."))
+    line = entry("B12 → G4, U12: Combine them.", "B12", canvas)
+    assert str(line) == "B12 → G4, U12: Combine them."
+    assert line.markdown() == "**Bad** *(on Good R4, Ugly R12)*: Combine them."
 
 
 @pytest.mark.parametrize("size", [670, 1000])

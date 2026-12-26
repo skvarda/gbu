@@ -10,6 +10,7 @@ from itertools import groupby
 from . import prompts
 
 ROLES = "GBU"
+VOICE_NAMES = {"G": "Good", "B": "Bad", "U": "Ugly"}
 MAX_CHARS = 1000
 PASS = "PASS: no new line"
 HUMAN = "- **Your Call:** "
@@ -28,11 +29,21 @@ class Line:
         arrow = f" → {targets}" if targets else ""
         return f"{self.label}{arrow}: {self.text}"
 
+    def markdown(self):
+        speaker = VOICE_NAMES[self.label[0]]
+        targets = ", ".join(f"{VOICE_NAMES[ref[0]]} R{ref[1:]}" for ref in self.refs)
+        if self.label in ROLES:
+            return f"Pitch {speaker} (from {targets}): {self.text}"
+        attribution = f" *(on {targets})*" if targets else ""
+        return f"**{speaker}**{attribution}: {self.text}"
+
 
 def prose(raw):
+    signed_markdown = re.search(r"(?m)^\s*\*\*(?:Good|Bad|Ugly)\*\*(?: \*\(on [^)\n]+\)\*)?:", raw)
     raw = re.sub(r"(?<!\w)\*\*(.+?)\*\*", r"\1", raw).strip()
-    if not raw or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*[:→])|<[/!?a-zA-Z]|"
-                            r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw):
+    if (not raw or signed_markdown
+            or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*[:→])|<[/!?a-zA-Z]|"
+                         r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw)):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
 
@@ -48,7 +59,7 @@ def stage(raw):
 
 def closing(raw, winner):
     raw = prose(raw)
-    if (len(raw) > 1500 or re.search(r"\bPitch [GBU]\b", raw)
+    if (len(raw) > 1500 or re.search(r"\bPitch (?:[GBU]\b|\w+ \(from [^)\n]+\):)", raw)
             or (not winner and not re.search(r"\S\?(?:\s|$)", raw))):
         raise ValueError("Omit pitch names. Write brief prose for a winner or a question for a human tie.")
     return raw if winner else re.split(r"(?<=\?)\s+", raw, maxsplit=1)[0]
@@ -139,20 +150,22 @@ def decide(votes, pitches, opening, rng, seed, pending):
     roll = None
     if len(tally) == 2:
         winner, minority = (r for r, _ in tally.most_common())
-        dissent = str(pitches[minority])
+        dissent = pitches[minority].markdown()
     else:
         flags = [concrete(f, pitches, opening) for _, f in votes.values()]
         reasons = list(dict.fromkeys(filter(None, flags)))
         if reasons:
             winner = None
-            issue = " · ".join(reasons + [str(pitches[r]) for r in ROLES])
-            if issue not in pending:
+            issue = " · ".join(reasons + [pitches[r].markdown() for r in ROLES])
+            legacy_issue = " · ".join(reasons + [str(pitches[r]) for r in ROLES])
+            if issue not in pending and legacy_issue not in pending:
                 pending = " | ".join(filter(None, [pending, issue]))
         else:
             roll = rng.randint(1, 3)
             winner = ROLES[roll - 1]
-            lost = " · ".join(str(pitches[r]) for r in ROLES if r != winner)
-            chance = f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner]} Overruled: {lost}"
+            lost = " · ".join(pitches[r].markdown() for r in ROLES if r != winner)
+            chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner].markdown()} "
+                      f"Overruled: {lost}")
     record = (f"- **Outvoted (2–1):** {dissent}\n"
               f"- **Drawn by Lot (1–1–1):** {chance}\n"
               f"{HUMAN}{pending or 'None'}")
@@ -257,12 +270,10 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     for number, lines in groupby(canvas, key=lambda line: line.label[1:]):
         suffix = " (blind)" if number == "1" else ""
         receipt.append(f"### Round {number}{suffix}")
-        receipt.extend(map(str, lines))
+        receipt.extend(line.markdown() for line in lines)
     standoff_md = "\n\n".join(receipt)
     trace = (f"<!-- Run trace\nSeed: {seed}\nRounds: {', '.join(round_orders)}\n"
              f"Final pitches: {''.join(order)}\n{decision_trace}\n-->")
     return (f"# GBU: {title}\n\n## The Brief\n\n{brief_md}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
-            f"---\n\n## The Standoff\n\n"
-            f"*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n"
-            f"{standoff_md}\n\n{trace}\n")
+            f"---\n\n## The Standoff\n\n{standoff_md}\n\n{trace}\n")
