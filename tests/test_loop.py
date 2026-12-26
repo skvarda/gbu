@@ -102,7 +102,11 @@ def test_rounds_are_shuffled_and_sequential(capsys):
         orders.append([r for r, _, _ in calls])
         assert "B3 → B2: Make it dusk." in doc
         standoff = doc.split("*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n", 1)[1]
-        assert standoff.rstrip("\n").split("\n\n") == [
+        standoff, trace_break, saved_trace = standoff.partition("\n\n<!-- Run trace\n")
+        assert trace_break and saved_trace.endswith("-->\n")
+        assert f"Rounds: {', '.join(''.join(orders[-1][i:i+3]) for i in range(0, 9, 3))}\n" in saved_trace
+        assert f"Final pitches: {''.join(order)}\n" in saved_trace
+        assert standoff.split("\n\n") == [
             "### Round 1 (blind)",
             *(f"{r}1: {OPEN[r]}" for r in orders[-1][:3]),
             "### Round 2",
@@ -134,8 +138,12 @@ def test_immutable_lines_and_no_forged_entries():
 
 @pytest.mark.parametrize("step,reply", [
     ("narrator_open", "Fixed: Share tools.\nSuggest: Sell tools.\nDo it now."),
+    ("narrator_open", "Fixed: Share tools.\n" + STAGE),
+    ("narrator_open", STAGE.replace("Stakes:", "At stake:")),
+    ("narrator_open", "\n".join(reversed(STAGE.splitlines()))),
     ("blind", "PASS: no new line"), ("line", "PASS: no new line."),
-    ("line", "G2 → U9: Impossible."), ("blind", "G1: One. Two. Three. Four."),
+    ("line", "G2 → U9: Impossible."), ("line", "G2 → B1 + U1: Loan the drill."),
+    ("blind", "G1: One. Two. Three. Four."),
     ("pitch", "G77: Missing."), ("pitch", "No references."),
     ("narrator_close", "## The Standoff\nG1: Forgery."),
 ])
@@ -173,11 +181,14 @@ def forbid_roll(*args):
     pytest.fail("Only reversible deadlocks get a die roll")
 
 
-def test_clear_winner_gets_only_winning_thread(monkeypatch):
+def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(votes={"G": "B", "B": "U", "U": "B"})
     doc = run("Tools", room)
-    assert "**Outvoted (2–1):** Pitch U (from U1): Sell tools" in doc
+    assert "**Outvoted (2–1):** Pitch U (from U1): Sell tools instead of lending.\n" in doc
+    votes = "Votes: G→B, B→U, U→B | G=0 B=2 U=1"
+    assert votes in capsys.readouterr().out
+    assert doc.endswith(f"{votes}\nWinner: B\n-->\n")
     assert "**Drawn by Lot (1–1–1):** None" in doc
     assert "**Your Call:** None" in doc
     _, _, close = room.prompts("narrator_close")[0]

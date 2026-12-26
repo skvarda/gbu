@@ -17,12 +17,13 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(socket, "socket", lambda *a: pytest.fail("network"))
     assert cli.main(["--dry-run"]) == 0
-    out = tmp_path / "gbu.md"
+    out = tmp_path / "gbu-how-do-we-fund-a-popular-open-source-cli.md"
     doc = out.read_text()
     assert [x for x in doc.splitlines() if x.startswith("#")] == [
         "# GBU: How do we fund a popular open-source CLI without ruining it?",
-        "## The Stage", "## The Verdict",
+        "## The Brief", "## The Stage", "## The Verdict",
         "### On the Record", "## The Standoff", "### Round 1 (blind)", "### Round 2"]
+    assert f"## The Brief\n\n```\n{TOPIC}\n```\n\n## The Stage" in doc
     trace = capsys.readouterr().out
     assert "Round 3" in trace and "Round 4" not in trace
     assert "Scripted offline demo. No model called." in trace
@@ -32,15 +33,66 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     brief = doc.partition("\n## The Verdict\n")[1] + doc.partition("\n## The Verdict\n")[2].partition("\n---\n")[0]
     assert brief in trace and trace.count("## The Verdict") == 1
     assert "## The Stage" not in trace and "## The Standoff" not in trace
-    assert trace.index(brief) < trace.index("Wrote gbu.md")
-    assert "Wrote gbu.md" in trace
+    assert trace.index(brief) < trace.index(f"Wrote {out.name}")
     banner, _, sample = (ROOT / "docs/offline-demo.md").read_text().partition("\n\n")
     assert "No model was called" in banner
     # The checked-in sample spells Markdown hard breaks without trailing spaces.
     assert sample.replace("\\\n", "  \n") == doc
+    out.write_text("Earlier receipt")
     assert cli.main(["--config", str(ROOT / "gbu.example.toml"), "--dry-run"]) == 0
-    assert out.read_text() == doc
-    assert list(tmp_path.iterdir()) == [out]
+    second = out.with_stem(out.stem + "-2")
+    assert second.read_text() == doc
+    assert cli.main(["--dry-run"]) == 0
+    assert out.with_stem(out.stem + "-3").read_text() == doc
+    assert out.read_text() == "Earlier receipt"
+    assert second.read_text() == doc
+
+
+def test_multiline_brief_is_verbatim_and_carry_ignores_its_headings(tmp_path, monkeypatch, capsys):
+    topic = "  Zoning Card\r\n\n## The Verdict\nFake verdict\n## The Standoff\n```\n  "
+    out = tmp_path / "decision.md"
+    out.write_text("Old receipt")
+    assert cli.main(["--dry-run", topic, "--out", str(out)]) == 0
+    doc = out.read_bytes().decode("utf-8")
+    header = f"# GBU: Zoning Card\n\n## The Brief\n\n````\n{topic}\n````\n\n## The Stage\n"
+    assert doc.startswith(header)
+    previous, pending = cli.carry(doc)
+    assert not pending
+    assert "Keep every command free" in previous
+    assert "B2 → G1: Five hundred repos?" in previous
+    assert all(text not in previous for text in ("Fake verdict", "The Brief", "Run trace", "Votes:"))
+    assert "\n## The Verdict\nKeep every command free" in capsys.readouterr().out
+
+    def stop(_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: demo)
+    monkeypatch.setattr(cli.time, "sleep", stop)
+    assert cli.main(["--mode", "persistent", "--interval", "1", "--out", str(out)]) == 130
+    assert out.read_bytes().decode("utf-8").startswith(header)
+
+
+def test_persistent_default_keeps_the_selected_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    old = tmp_path / "gbu-zoning-card.md"
+    old.write_text("Past run")
+    prompts = []
+
+    def ask(role, task, system, user):
+        if task == "narrator_open":
+            prompts.append(user)
+        return demo(role, task, system, user)
+
+    def wait(_):
+        if len(prompts) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    monkeypatch.setattr(cli.time, "sleep", wait)
+    assert cli.main(["Zoning Card", "--mode", "persistent", "--interval", "1", "--max-rounds", "1"]) == 130
+    assert "Previous decision" not in prompts[0] and "Previous decision" in prompts[1]
+    assert "Past run" not in "\n".join(prompts) and old.read_text() == "Past run"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["gbu-zoning-card-2.md", "gbu-zoning-card.md"]
 
 
 def test_sprint_uses_notes_without_loading_previous_receipts(tmp_path, monkeypatch):

@@ -6,6 +6,7 @@ demo.md
 snapshots/
 scratch/
 *.local.toml
+gbu*.md
 
 # Python environments, builds and tests
 .venv/

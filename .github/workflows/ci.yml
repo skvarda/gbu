@@ -21,9 +21,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ".[test]"
       - run: python -m pytest -q
-      - run: python -m gbu --dry-run
+      - run: python -m gbu --dry-run --out demo.md
       - name: Check installed CLI outside the checkout
         run: |
           cd "$RUNNER_TEMP"
-          gbu --dry-run
-          cmp "$GITHUB_WORKSPACE/gbu.md" gbu.md
+          gbu --dry-run --out demo.md
+          cmp "$GITHUB_WORKSPACE/demo.md" demo.md

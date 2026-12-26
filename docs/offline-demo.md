@@ -5,6 +5,12 @@
 
 # GBU: How do we fund a popular open-source CLI without ruining it?
 
+## The Brief
+
+```
+How do we fund a popular open-source CLI without ruining it?
+```
+
 ## The Stage
 Fixed: Thousands of teams use our open-source CLI. Every command stays free.\
 Open: What would teams pay for?\
@@ -39,3 +45,11 @@ G2 → B1: Selling hours costs us more weekends. Sell nightly upgrade checks.
 U2 → G1, U1: A red check gives me homework. Send me a PR that turns it green.
 
 B2 → G1: Five hundred repos? Start with one team, one repo, one flat fee.
+
+<!-- Run trace
+Seed: 6
+Rounds: BGU, GUB, BUG
+Final pitches: UBG
+Votes: G→B, B→U, U→G | G=1 B=1 U=1
+Winner: U (d3=3, 1=G, 2=B, 3=U)
+-->
