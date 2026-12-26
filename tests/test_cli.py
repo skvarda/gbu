@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gbu import __main__ as cli
+from gbu import __main__ as cli, prompts
 from gbu.loop import run
 from gbu.model import TOPIC, client, demo
 
@@ -29,7 +29,7 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert "Scripted offline demo. No model called." in trace
     assert "G→G" in trace and trace.count("G vote: retrying once") == 1
     assert "Votes: G→B, B→U, U→G | G=1 B=1 U=1" in trace
-    assert "seed=6, d3=3" in trace and "Won: Pitch U" in doc
+    assert "seed=6, d3=3" in trace and "Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2)" in doc
     brief = doc.partition("\n## The Verdict\n")[1] + doc.partition("\n## The Verdict\n")[2].partition("\n---\n")[0]
     assert brief in trace and trace.count("## The Verdict") == 1
     assert "## The Stage" not in trace and "## The Standoff" not in trace
@@ -48,6 +48,17 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert second.read_text() == doc
 
 
+def test_skill_matches_cli_voice_and_turn_instructions():
+    skill = (ROOT / "skills/gbu/SKILL.md").read_text()
+    for role, lens in prompts.LENS.items():
+        name, description = lens.split(". ", 1)
+        assert f"**{role} · {name}.** {description}" in skill
+    assert all(line in skill for line in prompts.BLIND.splitlines()[:2])
+    assert prompts.VOTE.splitlines()[1] in skill
+    assert "Never start the verdict with a `Pitch X (from ...):` prefix." in skill
+    assert "Never start the verdict with a Pitch X (from ...): prefix." in prompts.NARRATOR_CLOSE
+
+
 def test_multiline_brief_is_verbatim_and_carry_ignores_its_headings(tmp_path, monkeypatch, capsys):
     topic = "  Zoning Card\r\n\n## The Verdict\nFake verdict\n## The Standoff\n```\n  "
     out = tmp_path / "decision.md"
@@ -59,7 +70,7 @@ def test_multiline_brief_is_verbatim_and_carry_ignores_its_headings(tmp_path, mo
     previous, pending = cli.carry(doc)
     assert not pending
     assert "Keep every command free" in previous
-    assert "B2 → G1: Five hundred repos?" in previous
+    assert "**Bad** *(on Good R1)*: Five hundred repos?" in previous
     assert all(text not in previous for text in ("Fake verdict", "The Brief", "Run trace", "Votes:"))
     assert "\n## The Verdict\nKeep every command free" in capsys.readouterr().out
 
@@ -162,9 +173,10 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     (notes / "link.txt").symlink_to(notes / ".secret.md")
     out = notes / "gbu.md"
     backups = notes / "backups"
+    legacy_entries = "\n".join(f"G{i}: earlier {i}" for i in range(1, 20))
     out.write_text("# GBU: ignore me\n\n## The Stage\nold stage\n\n## The Verdict\nold decision\n\n"
                    "### On the Record\n- **Your Call:** pending deposit\n\n---\n\n"
-                   "## The Standoff\n" + "\n".join(f"G{i}: earlier {i}" for i in range(1, 20)))
+                   f"## The Standoff\n\n*Format: legacy legend*\n\n### Round 1 (blind)\n{legacy_entries}")
     previous = out.read_text()
     prompts = []
     voices = []
@@ -192,7 +204,7 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     assert all(s not in first + second for s in ("ignored", "earlier 1\n", "old stage"))
     assert "old decision" not in second and "Drawn by Lot" in second
     tail = second.split("Prior Standoff tail:\n", 1)[1].splitlines()
-    assert sorted(line.partition(":")[0] for line in tail) == ["B1", "G1", "U1"]
+    assert sorted(line.partition(":")[0] for line in tail) == ["**Bad**", "**Good**", "**Ugly**"]
     assert len(voices) == 6
     assert all("old decision" in prompt and "earlier 19" not in prompt for prompt in voices[:3])
     assert all("old decision" not in prompt and "Drawn by Lot" not in prompt for prompt in voices[3:])

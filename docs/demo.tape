@@ -23,11 +23,11 @@ Type@1ms `unset PROMPT_COMMAND; PS1='\[\e[1;33m\]$ \[\e[0m\]'`
 Enter
 Type@1ms `tmp=$(mktemp -d) && cd "$tmp" || exit`
 Enter
-Type@1ms `pace() { fold -s -w 96 | while IFS= read -r line; do printf '%s\n' "$line"; case "$line" in U1:*|B2*|*"retrying once"*|Votes:*|"## The Standoff") sleep 2 ;; *) sleep 0.25 ;; esac; done; }`
+Type@1ms `pace() { fold -s -w 96 | while IFS= read -r line; do printf '%s\n' "$line"; case "$line" in U1:*|B2*|*"retrying once"*|Votes:*|"## The Standoff"|"### Round 1 (blind)"|"### Round 2") sleep 2 ;; *) sleep 0.25 ;; esac; done; }`
 Enter
 Type@1ms `gbu() { command gbu "$@" | pace; }`
 Enter
-Type@1ms `cat() { command cat "$@" | sed -n '/^## The Verdict$/,$p' | sed '/^---$/d' | pace; }`
+Type@1ms `cat() { command cat "$@" | sed -n '/^## The Verdict$/,$p' | sed '/^<!-- Run trace/,$d; /^---$/d' | pace; }`
 Enter
 Sleep 300ms
 Ctrl+L
@@ -42,8 +42,8 @@ Show
 
 Type "cat demo.md"
 Enter
-Wait+Screen@30s /## The Standoff/
-Sleep 5s
+Wait+Screen@30s /Five hundred repos/
+Sleep 4s
 
 Ctrl+L
 Sleep 400ms

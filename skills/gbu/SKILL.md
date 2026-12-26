@@ -30,11 +30,11 @@ The neutral Narrator reads the brief and context. Write exactly three lines in t
 
 ## 2. Open blind, then build
 
-All three voices may invent, extend, invert, cut or combine.
+All three voices may invent, extend, invert, cut or combine. Fit the brief and respect `Fixed:` constraints.
 
-- **G · Good** finds upside, momentum and the elegant opportunity.
-- **B · Bad** finds what breaks, removes a weak assumption or turns a flaw into the idea.
-- **U · Ugly** designs for shortcuts, incentives, politics and how people actually behave.
+- **G · Good.** Push ambition, craft and non-obvious upside.
+- **B · Bad.** Attack what breaks and what is too small, generic or forgettable to matter. Why would anyone care or switch?
+- **U · Ugly.** Hunt for unfair leverage, contrarian angles and hacks that use real behavior or distribution channels.
 
 Shuffle `G B U` afresh before **every** round and once more before final pitches. With Python, initialize once and call `shuffle()` at each of those points. Keep the seed and orders in the run trace.
 
@@ -52,15 +52,15 @@ def shuffle():
     return order
 ```
 
-**Round 1.** Call G, B and U separately. Send each only its lens, `The Stage`, the same read-only context and this instruction with its own label substituted.
+**Round 1.** Call G, B and U separately. Send each only its lens and constraints, `The Stage`, the same read-only context and this instruction with its own label substituted.
 
-> Invent one independent angle. Name one useful thing your proposal deliberately gives up. Write one signed line of 1–3 concise sentences, up to 1000 characters of prose. Use the format `G1: your idea`. Label assumptions. Skip polite filler.
+> Commit to one sharp, non-obvious stance from your lens. Name the default approach you reject or what makes your proposal distinct. Write 1–3 concise sentences on one line, up to 1000 characters of prose. Use the format `G1: your idea`. Label assumptions. Skip polite filler.
 
 Keep the literal token `PASS` out of every opening request, including context and retries. Do not forward this entire skill, the raw brief or sibling answers. Collect all three substantive lines before revealing any. Append in shuffled order.
 
 **Rounds 2–N.** Default to six total rounds including the opening. In the new order, each voice sees `The Stage`, context and current `The Standoff`, including earlier turns this round. Make one concrete change and cite only the line labels needed for that change. Append exactly one line such as `B2 → G1, U1: Cut the queue by moving pickup outside.` The signer is the speaker and the number is the round. Require existing targets, 1–3 concise sentences and at most 1000 characters of prose. Never change or delete a previous line.
 
-Use commas between all citation targets in Standoff lines and pitch references. For example, use `B4 → B2, U2, G2:`. Reject `+` as a separator.
+Use these compact IDs during the debate. Separate citation targets with commas, as in `B4 → B2, U2, G2:`. Reject `+` as a separator.
 
 Only a standalone `PASS: no new line` signals no new contribution. Log it without appending it. Stop after three such replies in the same round or at the cap.
 
@@ -69,6 +69,8 @@ Only a standalone `PASS: no new line` signals no new contribution. Log it withou
 Collect one independent pitch per voice from the final Standoff. Commit to one concrete proposal and cite only the line labels needed for it. Use `Pitch G (from G1, B2): …` with the actual owner and supporting labels. Require 1–2 sentences, at most 1000 characters of prose. Show all three pitches in the same shuffled order to every voter. Withhold other votes.
 
 Each voice returns one JSON object such as `{"vote":"B"}`. Allow exactly one letter naming **another** pitch. Reject self-votes, duplicate keys, extra votes and unknown fields. Only `flag` is optional. For any malformed answer at any step, request one correction from that voice. If it fails again, report the failure and leave existing output intact.
+
+Favor the highest-leverage, non-obvious pitch that survives scrutiny over a safe, watered-down compromise.
 
 A voter may flag any pitch with a concrete hard-to-undo cost or a change to the core problem. Here G votes for U and flags a commitment in B.
 
@@ -85,7 +87,9 @@ Check one ballot each from G, B and U. Tally by owner and log the votes and coun
 
 ## 4. Close and deliver
 
-Give the Narrator only `The Stage`, the winning pitch and its cited lines. Write a short, committed paragraph with no invention, override or blending. If a tie has a valid flag, give the Narrator `The Stage` and the tied pitches instead and ask only the unresolved question; put the flag and alternatives under `Your Call`. For an unflagged simulated tie, give the Narrator the simulated choice, label the verdict as simulated, and put that choice and both alternatives under `Drawn by Lot (1–1–1)`; use `None` for `Your Call`. Reserve `Your Call` strictly for ties with a valid flag. Fill `On the Record` from the validated result. Use `None` for unused entries. Group signed lines in `The Standoff` by round, keep speaking order within each round and separate entries with a blank line.
+Give the Narrator only `The Stage`, the winning pitch and its cited lines. Write a short, committed paragraph with no invention, override or blending. Never start the verdict with a `Pitch X (from ...):` prefix. If a tie has a valid flag, give the Narrator `The Stage` and the tied pitches instead and ask only the unresolved question; put the flag and alternatives under `Your Call`. For an unflagged simulated tie, give the Narrator the simulated choice, label the verdict as simulated, and put that choice and both alternatives under `Drawn by Lot (1–1–1)`; use `None` for `Your Call`. Reserve `Your Call` strictly for ties with a valid flag.
+
+Fill `On the Record` from the validated result. Render each pitch with full voice names and cited rounds, as in `Pitch Bad (from Good R1, Ugly R2): …`. Use `None` for unused entries. Group signed lines in `The Standoff` by round, keep speaking order within each round and separate entries with a blank line. Render each speaker by name and list the cited voices and rounds after `on`, as shown below.
 
 Copy the original user prompt verbatim into `The Brief`, including its line breaks. Use a code fence long enough to keep any Markdown in the prompt literal. On resume, use the previous decision and relevant Standoff lines as context and keep this section for the original prompt.
 
@@ -115,21 +119,19 @@ Stakes: …
 
 ## The Standoff
 
-*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*
-
 ### Round 1 (blind)
 
-G1: …
+**Good**: …
 
-B1: …
+**Bad**: …
 
-U1: …
+**Ugly**: …
 
 ### Round 2
 
-B2 → G1: …
+**Bad** *(on Good R1)*: …
 
-U2 → B2: …
+**Ugly** *(on Bad R2, Good R1)*: …
 
 <!-- Run trace
 <seed, round orders, final pitch order, ballots and tally, and outcome>

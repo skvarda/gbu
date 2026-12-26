@@ -10,23 +10,23 @@ The [portable skill](../skills/gbu/SKILL.md) describes one sprint. The [Python e
 
 | Voice | Question |
 | --- | --- |
-| Good (G) | What could make this unusually useful or elegant? |
-| Bad (B) | What breaks, and what would happen if we removed or inverted it? |
-| Ugly (U) | How will shortcuts, incentives and real constraints change what people do? |
+| Good (G) | Where can ambition and craft unlock non-obvious upside? |
+| Bad (B) | What breaks, and why would anyone care enough to switch? |
+| Ugly (U) | Where do real behavior and distribution give us unexpected leverage? |
 
 All three may originate, challenge, extend, cut and combine ideas. That gives a surprising alternative three chances to emerge. The Narrator frames the problem and writes the result. Keeping it outside the vote protects dissent.
 
 ## 3. A shared, append-only Standoff
 
-The opening Narrator writes a neutral Stage in 3–5 lines covering what is fixed, open and at stake. For the blind opening, each writer sees the Stage, its own instructions and the same read-only context. Separate calls prevent the first answer from anchoring the others. Keep the stop token out of these prompts.
+The opening Narrator writes a neutral Stage in three lines covering what is fixed, open and at stake. For the blind opening, each writer sees the Stage, its own instructions and the same read-only context. Each commits to a sharp, non-obvious stance that fits the brief and respects `Fixed:` constraints. Separate calls prevent the first answer from anchoring the others. Keep the stop token out of these prompts.
 
-Shuffle every round. After the opening, each turn sees all earlier signed entries, including earlier turns that round. A reply like `U3 → B2, G1: …` credits both sources. The engine owns the labels and stores immutable lines. A later objection cannot erase the original.
+Shuffle every round. After the opening, each turn sees all earlier signed entries, including earlier turns that round. The saved Standoff groups speakers by round. A reply like `**Ugly** *(on Bad R2, Good R1)*: …` credits both sources. The engine validates citations using internal IDs and stores immutable lines.
 
-Use 1–3 concise sentences. From round two onward, only `PASS: no new line` skips a turn. Three passes in one round end the debate. The default limit of six total rounds bounds the work even if no one passes.
+Use 1–3 concise sentences, up to 1000 characters of prose. From round two onward, only `PASS: no new line` skips a turn. Three passes in one round end the debate. The default limit of six total rounds bounds the work even if no one passes.
 
 ## 4. Three pitches and three votes
 
-Each voice turns existing lines into one cited pitch of 1–2 sentences. A fresh shuffle sets the order of the shared slate. Each voter independently selects exactly one other pitch. A malformed answer gets one correction attempt. A second failure stops the sprint without replacing the previous file.
+Each voice turns existing lines into one cited pitch of 1–2 sentences. A fresh shuffle sets the order of the shared slate. Each voter independently selects exactly one other pitch, favoring the highest-leverage, non-obvious option that survives scrutiny over a safe compromise. A malformed answer gets one correction attempt. A second failure stops the sprint without replacing the previous file.
 
 No pitch can receive its owner's vote. Three votes can therefore split only two ways.
 
@@ -47,9 +47,9 @@ A single conversation can simulate the roles. The skill labels missing isolation
 
 ## 6. One readable artifact
 
-The closing Narrator receives the Stage and only the winning pitch and its cited lines. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote.
+The closing Narrator receives the Stage and only the winning pitch and its cited lines. It writes the verdict in plain prose without a pitch prefix. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote.
 
-`gbu-<slug>.md` contains the title, The Brief, The Stage, The Verdict, On the Record, the complete Standoff and a compact run-trace comment. The record preserves outvoted pitches, drawn lots and open calls. See the [scripted offline example](offline-demo.md).
+`gbu-<slug>.md` contains the title, The Brief, The Stage, The Verdict, On the Record, the complete Standoff and a compact run-trace comment. The record preserves outvoted pitches, drawn lots and open calls with citations such as `Pitch Bad (from Good R1, Ugly R2): …`. See the [scripted offline example](offline-demo.md).
 
 ## 7. Inputs and continuity
 
