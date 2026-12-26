@@ -40,10 +40,9 @@ def prose(raw):
 def stage(raw):
     text = prose(raw.removeprefix("## The Stage").strip())
     lines = [s.strip() for s in text.splitlines() if s.strip()]
-    if (not 3 <= len(lines) <= 5 or not re.match(r"Fixed:\s*\S", lines[0])
-            or not re.search(r"(?mi)^Open:\s*\S", text)
-            or not re.search(r"(?mi)^(?:Stakes|At stake):\s*\S", text)):
-        raise ValueError("Use 3 to 5 lines. Start with Fixed: and include Open: and Stakes: lines.")
+    if len(lines) != 3 or any(not re.match(rf"{label}:\s*\S", line)
+                              for label, line in zip(("Fixed", "Open", "Stakes"), lines)):
+        raise ValueError("Use exactly three lines: one Fixed:, one Open:, and one Stakes:, in that order.")
     return "\n".join(lines)
 
 
@@ -132,9 +131,12 @@ def concrete(flag, pitches, opening):
 
 def decide(votes, pitches, opening, rng, seed, pending):
     tally = Counter(choice for choice, _ in votes.values())
-    print("Votes:", ", ".join(f"{r}→{v}" for r, (v, _) in votes.items()),
-          "|", " ".join(f"{r}={tally[r]}" for r in ROLES))
+    ballots = ", ".join(f"{r}→{v}" for r, (v, _) in votes.items())
+    counts = " ".join(f"{r}={tally[r]}" for r in ROLES)
+    vote_trace = f"Votes: {ballots} | {counts}"
+    print(vote_trace)
     dissent = chance = "None"
+    roll = None
     if len(tally) == 2:
         winner, minority = (r for r, _ in tally.most_common())
         dissent = str(pitches[minority])
@@ -154,8 +156,11 @@ def decide(votes, pitches, opening, rng, seed, pending):
     record = (f"- **Outvoted (2–1):** {dissent}\n"
               f"- **Drawn by Lot (1–1–1):** {chance}\n"
               f"{HUMAN}{pending or 'None'}")
-    print(f"Winner: {winner}" if winner else "No winner", record, sep="\n")
-    return winner, record
+    outcome = f"Winner: {winner}" if winner else "No winner"
+    print(outcome, record, sep="\n")
+    if roll is not None:
+        outcome += f" (d3={roll}, 1=G, 2=B, 3=U)"
+    return winner, record, f"{vote_trace}\n{outcome}"
 
 
 def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None):
@@ -166,6 +171,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
         seed = secrets.randbits(64)
     rng = random.Random(seed)
     print(f"Shuffle and tiebreak seed={seed}")
+    round_orders = []
     notes = f"\n\nRead-only context:\n{context}" if context else ""
 
     def request(role, task, user, parse, label="", order=ROLES):
@@ -206,6 +212,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     for number in range(1, max_rounds + 1):
         order = list(ROLES)
         rng.shuffle(order)
+        round_orders.append("".join(order))
         print(f"Round {number}{' (blind)' if number == 1 else ''}: " + " → ".join(order))
         before = len(canvas)
         for role in order:
@@ -230,14 +237,21 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
     votes = {r: request(r, "vote", slate, lambda raw: ballot(raw, r), order="".join(order))
              for r in ROLES}
-    winner, record = decide(votes, pitches, opening, rng, seed, pending)
+    winner, record, decision_trace = decide(votes, pitches, opening, rng, seed, pending)
     thread = "No winner. Decision reserved for the human.\n" + "\n".join(map(str, pitches.values()))
     if winner:
         choice = pitches[winner]
         thread = f"Winner: {choice}\n" + "\n".join(str(x) for x in canvas if x.label in choice.refs)
     artifact = request("N", "narrator_close", f"## The Stage\n{opening}\n\n{thread}",
                        lambda raw: closing(raw, winner))
-    title = (topic or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72]
+    title = (topic.strip() or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72].rstrip()
+    if topic.strip():
+        # A fence keeps any Markdown in the prompt literal, including section headings.
+        longest = max((len(m) for m in re.findall(r"`+", topic)), default=0)
+        fence = "`" * max(3, longest + 1)
+        brief_md = f"{fence}\n{topic}\n{fence}"
+    else:
+        brief_md = "_No prompt supplied._"
     stage_md = "  \n".join(opening.splitlines())
     receipt = []
     for number, lines in groupby(canvas, key=lambda line: line.label[1:]):
@@ -245,8 +259,10 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
         receipt.append(f"### Round {number}{suffix}")
         receipt.extend(map(str, lines))
     standoff_md = "\n\n".join(receipt)
-    return (f"# GBU: {title}\n\n## The Stage\n{stage_md}\n\n"
+    trace = (f"<!-- Run trace\nSeed: {seed}\nRounds: {', '.join(round_orders)}\n"
+             f"Final pitches: {''.join(order)}\n{decision_trace}\n-->")
+    return (f"# GBU: {title}\n\n## The Brief\n\n{brief_md}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
             f"---\n\n## The Standoff\n\n"
             f"*Format: `G3 → U1` means Good, Round 3, building on Ugly's Round 1 line.*\n\n"
-            f"{standoff_md}\n")
+            f"{standoff_md}\n\n{trace}\n")

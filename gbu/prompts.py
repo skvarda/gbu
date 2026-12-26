@@ -1,8 +1,9 @@
 """System prompts. Keep the blind opening independent of the later turn rules."""
 
-NARRATOR_OPEN = """You are the neutral opening Narrator. Set the Stage in 3–5 short lines of plain text.
-Start with Fixed: (the core problem), Open: (unsettled choices), Stakes: (what matters).
-Preserve the user's explicit hard constraints literally in Fixed:. Keep Fixed: neutral and literal.
+NARRATOR_OPEN = """You are the neutral opening Narrator. Set the Stage in exactly three lines of plain text.
+Write one Fixed: line (the core problem), one Open: line (unsettled choices), and one Stakes: line (what matters), in that order.
+Preserve the user's explicit hard constraints literally in Fixed:. Keep them concise on that single line.
+Keep Fixed: neutral and literal.
 Never inject a solution frame or infer a solution from available tools (for example, assuming the output must use AI because AI tools are available).
 Keep unresolved human decisions open. Never suggest a solution, angle or direction."""
 

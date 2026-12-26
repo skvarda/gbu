@@ -2,7 +2,7 @@
 
 **A three-way standoff for AI agents.** Good, Bad and Ugly start blind, argue on the record, and vote for a rival.
 
-Give them a decision you're stuck on. Get one `gbu.md` with the call up top and every argument underneath.
+Give them a decision you're stuck on. Get one `gbu-<slug>.md` with your original brief, the call up top and every argument underneath.
 
 [Use the skill](skills/gbu/SKILL.md) · [Run the CLI](#2-run-the-headless-python-cli) · [Read the full demo](docs/offline-demo.md)
 
@@ -22,7 +22,7 @@ Keep each voice to 1–2 crisp sentences. No polite filler.
 End with a Markdown note (100 words max) that leads with one recommendation, then states one thing to check today and which result would flip the call.
 ```
 
-Want the full multi-round standoff with blind openings, rival-only votes, and `gbu.md`? [Run the full GBU skill](skills/gbu/SKILL.md).
+Want the full multi-round standoff with blind openings, rival-only votes, and a saved decision? [Run the full GBU skill](skills/gbu/SKILL.md).
 
 **Scripted offline demo · No model was called.**
 
@@ -58,7 +58,7 @@ The three-way standoff comes from *The Good, the Bad and the Ugly*. The other in
 
 Open [skills/gbu/SKILL.md](skills/gbu/SKILL.md), choose **Raw**, and paste the instructions into a fresh conversation with your brief. Try the same question as the demo and see where your room lands.
 
-> Run GBU for two rounds. How do we fund a popular open-source CLI without ruining it? Every command must stay free. Return the complete gbu.md.
+> Run GBU for two rounds. How do we fund a popular open-source CLI without ruining it? Every command must stay free. Return the complete Markdown decision.
 
 | Platform | How to start |
 | --- | --- |
@@ -66,7 +66,7 @@ Open [skills/gbu/SKILL.md](skills/gbu/SKILL.md), choose **Raw**, and paste the i
 | Codex | Run `codex plugin marketplace add skvarda/gbu`, then `codex plugin add gbu@skvarda-gbu`. |
 | Cursor | Attach `skills/gbu/SKILL.md` to the agent conversation and ask it to run GBU. |
 | Grok | Attach the file or paste its contents before your brief. |
-| Claude or any plain chat | Paste the instructions and brief together. Save the returned Markdown as `gbu.md`. |
+| Claude or any plain chat | Paste the instructions and brief together. Save the returned Markdown as `gbu-<slug>.md` using a short version of the title. |
 
 Single chat takes no setup and labels the simulated blind opening and tiebreak. Fresh, isolated subagents can open blind and use code for real shuffles, die rolls and ballot checks. The CLI enforces all three even when one model plays every role.
 
@@ -113,7 +113,7 @@ Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter
 
 Thinking models take longer because they reason before each turn. GBU reads only `message.content`, so Ollama’s separate `message.reasoning` field needs no extra setup.
 
-A two-round sprint makes 14 model calls before retries. Hosted providers may charge for each call. Success replaces `gbu.md` unless you choose another path with `--out`.
+A two-round sprint makes 14 model calls before retries. Hosted providers may charge for each call. By default, GBU saves to `gbu-<slug>.md` using the run title and adds `-2`, `-3`, and so on when the name is taken. Use `--out <path>` to write to a specific file, replacing it if it exists.
 
 **Check where your notes go.** `OPENAI_BASE_URL` overrides every preset, even local ones. Clear it to use the presets. Keep private material on a local server you control. A hosted endpoint receives your brief and supplied context.
 
@@ -162,7 +162,7 @@ Copy [gbu.example.toml](gbu.example.toml) to `gbu.toml` and pass `--config gbu.t
 gbu --config gbu.toml --mode persistent --interval 1800 --context-dir ./notes --snapshot-dir ./snapshots
 ```
 
-Persistent mode starts immediately and waits 1,800 seconds between attempts. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior lines from `The Standoff`. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
+Persistent mode starts immediately and waits 1,800 seconds between attempts. It keeps updating the file chosen on its first successful pass. To resume a file from an earlier invocation, name it with `--out <path>`. The saved brief carries forward if you supply no new topic. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior lines from `The Standoff`. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
 
 The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, symlinks, its output and configured backups. It has no telemetry or built-in web search. The trace and output may contain sensitive material.
 
@@ -172,6 +172,6 @@ The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, s
 
 No scoring rubric. No LLM judge grading its own homework. No Chairman who can overrule the vote. No dashboard to maintain. The room stops after three passes in one round or at the round limit (six by default).
 
-The CLI has **zero runtime dependencies** beyond Python. One **`gbu.md`** holds `The Verdict`, `On the Record` and the signed lines under `The Standoff`. That's the entire live state.
+The CLI has **zero runtime dependencies** beyond Python. One Markdown file holds the original brief, stage, verdict, decision record, signed Standoff lines and run trace. That's the entire live state.
 
 [Design and non-goals](docs/design.md) · [Voice prompts](gbu/prompts.py) · [Contributing](CONTRIBUTING.md) · [CI](.github/workflows/ci.yml) · [MIT license](LICENSE)

@@ -1,8 +1,10 @@
 """CLI, local read-only context and the optional interval timer."""
 import argparse
+import re
 import sys
 import time
 import tomllib
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -22,7 +24,8 @@ def read_notes(folder, out, backups):
         if (path.suffix.lower() not in {".md", ".txt"} or path.match("gbu*.md")
                 or path.is_symlink() or not path.is_file()
                 or any(part.startswith(".") for part in relative.parts)
-                or path.resolve() == out.resolve() or (backups and backups.resolve() in path.resolve().parents)):
+                or (out and path.resolve() == out.resolve())
+                or (backups and backups.resolve() in path.resolve().parents)):
             continue
         notes.append(f"{relative}\n{path.read_text(encoding='utf-8')}")
     return "\n\n".join(notes)
@@ -30,13 +33,14 @@ def read_notes(folder, out, backups):
 
 def carry(previous):
     # The open record is part of the decision. Never feed an entire receipt back in.
-    decision, _, canvas = previous.partition("\n## The Standoff\n")
-    artifact = decision.partition("\n## The Verdict\n")[2].removesuffix("\n---\n")
+    decision, *standoff = previous.rsplit("\n## The Standoff\n", 1)
+    artifact = decision.rpartition("\n## The Verdict\n")[2].removesuffix("\n---\n")
     body, _, flags = artifact.partition(HUMAN)
     pending = flags.partition("\n")[0].strip()
     # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
     if len(pending) > 4000:
         artifact = body + HUMAN + "(earlier items omitted) … " + pending[-4000:]
+    canvas = standoff[0].partition("\n<!-- Run trace\n")[0] if standoff else ""
     entries = [line for line in canvas.splitlines()
                if line.strip() and not line.startswith(("### ", "*Format:"))]
     tail = "\n".join(entries[-6:])
@@ -45,17 +49,35 @@ def carry(previous):
 
 
 def save(out, document, backups):
+    new_output = out is None
+    if new_output:
+        title = document.partition("\n")[0].removeprefix("# GBU: ")
+        ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+        slug = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-")[:40].rstrip("-")
+        stem = f"gbu-{slug or 'run'}"
+        out = Path(f"{stem}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
-    if backups and out.exists():
+    if not new_output and backups and out.exists():
         backups.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
         (backups / f"gbu-{stamp}.md").write_bytes(out.read_bytes())
-    file = NamedTemporaryFile(dir=out.parent, delete=False, mode="w", encoding="utf-8")
+    file = NamedTemporaryFile(dir=out.parent, delete=False, mode="w", encoding="utf-8", newline="\n")
     temp = Path(file.name)
     try:
         with file:
             file.write(document)
-        temp.replace(out)
+        if not new_output:
+            temp.replace(out)
+            return out
+        # Publish the complete file atomically without replacing a concurrent save.
+        suffix = 2
+        while True:
+            try:
+                out.hardlink_to(temp)
+                return out
+            except FileExistsError:
+                out = Path(f"{stem}-{suffix}.md")
+                suffix += 1
     finally:
         temp.unlink(missing_ok=True)
 
@@ -72,7 +94,7 @@ def main(argv=None):
     parser.add_argument("--context-dir", type=Path, help="folder of UTF-8 .md and .txt notes")
     parser.add_argument("--snapshot-dir", type=Path, help="back up the previous file before replacement")
     parser.add_argument("--max-rounds", type=int, help="hard stop, including the blind round (default 6)")
-    parser.add_argument("--out", type=Path, default=Path("gbu.md"))
+    parser.add_argument("--out", type=Path, help="output path (default: a new gbu-<title-slug>.md)")
     parser.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
     args = parser.parse_args(argv)
     persistent = args.mode == "persistent"
@@ -86,7 +108,8 @@ def main(argv=None):
         for key in ("models", "temperatures"):
             if key in config and not isinstance(config[key], dict):
                 raise ValueError(f"Use a [{key}] table for role overrides")
-        topic = (args.topic or config.get("topic") or (TOPIC if args.dry_run else "")).strip()
+        topic = args.topic or config.get("topic") or (TOPIC if args.dry_run else "")
+        out = args.out
         limit = args.max_rounds if args.max_rounds is not None else config.get("max_rounds", 6)
         if type(limit) is not int or limit < 1:
             parser.error("--max-rounds must be a positive integer")
@@ -101,11 +124,17 @@ def main(argv=None):
             print("Scripted offline demo. No model called.")
             print(topic)
         while True:
-            context = read_notes(args.context_dir, args.out, args.snapshot_dir)
+            context = read_notes(args.context_dir, out, args.snapshot_dir)
             previous = pending = ""
-            if persistent and args.out.exists():
-                previous, pending = carry(args.out.read_text(encoding="utf-8"))
-            if not (topic or context or previous):
+            if persistent and out and out.exists():
+                receipt = out.read_bytes().decode("utf-8")
+                previous, pending = carry(receipt.replace("\r\n", "\n"))
+                if not topic.strip():
+                    saved_brief = re.match(r"# GBU: [^\n]*\n\n## The Brief\n\n(`{3,})\n(.*?)\n\1\n\n## The Stage\n",
+                                           receipt, re.DOTALL)
+                    if saved_brief:
+                        topic = saved_brief[2]
+            if not (topic.strip() or context or previous):
                 parser.error("supply a topic or readable context")
             try:
                 document = run(topic, ask, context=context, previous=previous, pending=pending,
@@ -115,12 +144,12 @@ def main(argv=None):
                     raise
                 print(f"gbu: {error}. Retrying at the next interval.", file=sys.stderr)
             else:
-                save(args.out, document, args.snapshot_dir)
-                section = document.partition("\n## The Verdict\n")
+                out = save(out, document, args.snapshot_dir)
+                section = document.rpartition("\n## The Verdict\n")
                 brief = (section[1] + section[2].partition("\n---\n")[0]) if section[1] else ""
                 if brief:
                     print(f"\n{brief}\n", flush=True)
-                print(f"Wrote {args.out if args.dry_run else args.out.resolve()}", flush=True)
+                print(f"Wrote {out if args.dry_run else out.resolve()}", flush=True)
             if not persistent:
                 return 0
             time.sleep(args.interval)

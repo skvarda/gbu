@@ -49,7 +49,7 @@ A single conversation can simulate the roles. The skill labels missing isolation
 
 The closing Narrator receives the Stage and only the winning pitch and its cited lines. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote.
 
-`gbu.md` contains the title, The Stage, The Verdict, On the Record, a divider and the complete Standoff. The record preserves outvoted pitches, drawn lots and open calls. See the [scripted offline example](offline-demo.md).
+`gbu-<slug>.md` contains the title, The Brief, The Stage, The Verdict, On the Record, the complete Standoff and a compact run-trace comment. The record preserves outvoted pitches, drawn lots and open calls. See the [scripted offline example](offline-demo.md).
 
 ## 7. Inputs and continuity
 
