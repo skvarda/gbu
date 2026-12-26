@@ -1,6 +1,6 @@
 {
   "name": "gbu",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Run Good, Bad, and Ugly to develop a brief, vote on competing pitches, and deliver one Markdown decision with dissent.",
   "author": {
     "name": "GBU contributors"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gbu"
-version = "0.1.1"
+version = "0.2.0"
 description = "A three-way standoff for AI agents. Good, Bad and Ugly start blind, argue on the record, and vote for a rival."
 readme = "README.md"
 requires-python = ">=3.11"
