@@ -8,23 +8,39 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from urllib.parse import urlsplit
 
+from . import prompts
 from .loop import HUMAN, run
-from .model import PROVIDERS, TOPIC, client, demo
+from .model import PROVIDERS, TOPIC, client, demo, settings
 
 
-def read_notes(folder, out, backups):
+def read_brief(path):
+    if path is None:
+        # Read bytes when available to preserve line endings, just as for a file.
+        stream = getattr(sys.stdin, "buffer", sys.stdin)
+        data = stream.read()
+        text = data.decode("utf-8") if isinstance(data, bytes) else data
+    else:
+        text = path.read_bytes().decode("utf-8")
+    if not text.strip():
+        raise ValueError("The supplied brief is empty.")
+    return text
+
+
+def read_notes(folder, out, backups, brief=None):
     if not folder:
         return ""
     if not folder.is_dir():
         raise ValueError(f"No context directory: {folder}")
+    excluded = {path.resolve() for path in (out, brief) if path is not None}
     notes = []
     for path in sorted(folder.rglob("*")):
         relative = path.relative_to(folder)
         if (path.suffix.lower() not in {".md", ".txt"} or path.match("gbu*.md")
                 or path.is_symlink() or not path.is_file()
                 or any(part.startswith(".") for part in relative.parts)
-                or (out and path.resolve() == out.resolve())
+                or path.resolve() in excluded
                 or (backups and backups.resolve() in path.resolve().parents)):
             continue
         notes.append(f"{relative}\n{path.read_text(encoding='utf-8')}")
@@ -49,6 +65,28 @@ def carry(previous):
     tail = "\n".join(entries[-6:])
     previous = f"Previous decision (read-only):\n{artifact}\nPrior Standoff tail:\n{tail}"
     return previous, "" if pending == "None" else pending
+
+
+def preview(config, model, limit, topic, context, previous):
+    base, source, _, models = settings(config, model=model)
+    # Custom URLs can contain credentials in the user info, path or query.
+    try:
+        url = urlsplit(base)
+        port = f":{url.port}" if url.port is not None else ""
+    except ValueError:
+        raise ValueError("Invalid host or port in base_url") from None
+    if not url.hostname:
+        raise ValueError("base_url needs a hostname")
+    host = f"[{url.hostname}]" if ":" in url.hostname else url.hostname
+    print("Offline preview. No model called. No files written.")
+    print(f"Destination ({source}): {url.scheme}://{host}{port}")
+    print("Models: " + " · ".join(f"{name}={value or '(needs --model)'}" for name, value in models.items()))
+    print(f"Up to {8 + 3 * limit} calls per sprint before retries ({limit} rounds max).")
+    print("Writers see the Stage, shared notes and any prior verdict. Later prompts depend on the replies.")
+    print("\n--- Opening Narrator · system ---")
+    print(prompts.system("N", "narrator_open"))
+    print("\n--- Opening Narrator · user ---")
+    print(prompts.opening_message(topic, context, previous))
 
 
 def save(out, document, backups):
@@ -87,7 +125,9 @@ def save(out, document, backups):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="gbu", description="Good, Bad, and Ugly — a local three-way standoff")
-    parser.add_argument("topic", nargs="?", help="brief, or supply a context folder")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("topic", nargs="?", help="brief, or - to read from stdin")
+    source.add_argument("--brief-file", type=Path, metavar="PATH", help="UTF-8 brief, or - for stdin")
     parser.add_argument("--config", type=Path, help="TOML model and run defaults")
     parser.add_argument("--provider", choices=PROVIDERS, help="endpoint preset (default ollama)")
     parser.add_argument("--model", help="default model ID for roles without overrides")
@@ -98,10 +138,12 @@ def main(argv=None):
     parser.add_argument("--snapshot-dir", type=Path, help="back up the previous file before replacement")
     parser.add_argument("--max-rounds", type=int, help="hard stop, including the blind round (default 6)")
     parser.add_argument("--out", type=Path, help="output path (default: a new gbu-<title-slug>.md)")
-    parser.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
+    offline = parser.add_mutually_exclusive_group()
+    offline.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
+    offline.add_argument("--preview", action="store_true", help="show destination, models and opening messages offline")
     args = parser.parse_args(argv)
     persistent = args.mode == "persistent"
-    if persistent and (args.interval is None or args.interval <= 0):
+    if persistent and not args.preview and (args.interval is None or args.interval <= 0):
         parser.error("persistent mode needs --interval SECONDS greater than zero")
     try:
         config = tomllib.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
@@ -111,8 +153,17 @@ def main(argv=None):
         for key in ("models", "temperatures"):
             if key in config and not isinstance(config[key], dict):
                 raise ValueError(f"Use a [{key}] table for role overrides")
-        topic = args.topic or config.get("topic") or (TOPIC if args.dry_run else "")
         out = args.out
+        brief_path = args.brief_file
+        if args.topic == "-" or brief_path == Path("-"):
+            brief_path = None
+            topic = read_brief(None)
+        elif brief_path:
+            if out and out.resolve() == brief_path.resolve():
+                parser.error("--out must be different from --brief-file")
+            topic = read_brief(brief_path)
+        else:
+            topic = args.topic or config.get("topic") or (TOPIC if args.dry_run else "")
         limit = args.max_rounds if args.max_rounds is not None else config.get("max_rounds", 6)
         if type(limit) is not int or limit < 1:
             parser.error("--max-rounds must be a positive integer")
@@ -122,12 +173,14 @@ def main(argv=None):
             config["provider"] = args.provider
         if args.no_temperature:
             config["omit_temperature"] = True
-        ask = demo if args.dry_run else client(config, model=args.model)
         if args.dry_run:
+            ask = demo
             print("Scripted offline demo. No model called.")
             print(topic)
+        elif not args.preview:
+            ask = client(config, model=args.model)
         while True:
-            context = read_notes(args.context_dir, out, args.snapshot_dir)
+            context = read_notes(args.context_dir, out, args.snapshot_dir, brief_path)
             previous = pending = ""
             if persistent and out and out.exists():
                 receipt = out.read_bytes().decode("utf-8")
@@ -138,7 +191,10 @@ def main(argv=None):
                     if saved_brief:
                         topic = saved_brief[2]
             if not (topic.strip() or context or previous):
-                parser.error("supply a topic or readable context")
+                parser.error("supply a topic, --brief-file, - for stdin, or readable context")
+            if args.preview:
+                preview(config, args.model, limit, topic, context, previous)
+                return 0
             try:
                 document = run(topic, ask, context=context, previous=previous, pending=pending,
                                max_rounds=limit, seed=6 if args.dry_run else None)

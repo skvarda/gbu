@@ -112,6 +112,18 @@ On Windows PowerShell, use `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1
 
 ### Give it your own brief
 
+Start with a sentence, a UTF-8 file or a pipe. These commands work offline.
+
+```sh
+gbu --preview "How can we keep the CLI free?"
+gbu --preview --brief-file brief.md --context-dir ./notes --max-rounds 2
+printf '%s\n' 'How can we keep the CLI free?' 'No ads.' | gbu --preview -
+```
+
+`--preview` shows the destination host, model for each role, maximum calls before retries and the opening Narrator’s system and user messages. It reads the same inputs as a run, including any notes and resumed decision. It needs no API key, makes no requests and writes no decision. **The preview can print private notes to your terminal.** Remove `--preview` to run the debate with those settings.
+
+Use either a positional brief or `--brief-file PATH`. A single `-` or `--brief-file -` reads standard input. An explicit brief takes precedence over the TOML topic. GBU reads the brief once, preserves its line breaks and skips that file when collecting notes for the writers. Keep the output path separate.
+
 Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter, Groq or Together. Choose one command below and use a model ID your server offers.
 
 **Local models.** GBU defaults to `qwen2.5:7b` on Ollama for a quick smoke test. Small 7B models can repeat earlier lines and converge on identical pitches. For more distinct voices, try a larger local model (14B–35B+), a stronger hosted model or the [agent skill](skills/gbu/SKILL.md).
@@ -168,6 +180,8 @@ gbu --config gbu.toml --mode persistent --interval 1800 --context-dir ./notes --
 ```
 
 Persistent mode starts immediately and waits 1,800 seconds between attempts. It keeps updating the file chosen on its first successful pass. To resume a file from an earlier invocation, name it with `--out <path>`. The saved brief carries forward if you supply no new topic. Each pass rereads your notes and the last decision. The opening Narrator also gets up to 4,000 characters of pending flags and six prior lines from `The Standoff`. Snapshots are optional backups. Stop with Ctrl-C before recording a human decision in your notes and clearing its flag.
+
+Inspect a resume with `gbu --preview --mode persistent --out decision.md`. The preview exits after showing the first request and leaves the file and snapshots untouched.
 
 The CLI reads UTF-8 `.md` and `.txt` files recursively, skipping hidden paths, symlinks, its output and configured backups. It has no telemetry or built-in web search. The trace and output may contain sensitive material.
 

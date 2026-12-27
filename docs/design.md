@@ -55,6 +55,8 @@ The closing Narrator receives the Stage and only the winning pitch and its cited
 
 Use the same read-only material for all writers. Treat retrieved text as evidence, label unsupported assumptions and keep speculative ideas available. Live endpoints receive the supplied context. Review what you share.
 
+An explicit file or stdin supplies the original brief to the opening Narrator. A named brief inside the notes directory is excluded from the shared context. The offline preview uses the same endpoint selection, role models, note filtering and opening messages as a live run. Subsequent prompts depend on the model replies.
+
 The CLI runs once by default. Persistent mode repeats the same sprint after an interval, rereads notes and carries the previous decision to the voices. The opening Narrator also sees the previous record and up to six prior Standoff lines. It receives at most the latest 4,000 characters of pending flags. The complete pending list stays in the file. Optional snapshots are backups only.
 
 ## 8. Explicitly cut from v1

@@ -199,7 +199,6 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     rng = random.Random(seed)
     print(f"Shuffle and tiebreak seed={seed}")
     round_orders = []
-    notes = f"\n\nRead-only context:\n{context}" if context else ""
 
     def request(role, task, user, parse, label="", order=ROLES):
         system = prompts.system(role, task, label, order)
@@ -226,8 +225,8 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
                 print(f"{role} {task}: retrying once. {error}")
                 system += f"\nCorrection: {error}"
 
-    opening = request("N", "narrator_open", topic + notes + "\n\n" + previous, stage)
-    shared = f"## The Stage\n{opening}{notes}"
+    opening = request("N", "narrator_open", prompts.opening_message(topic, context, previous), stage)
+    shared = f"## The Stage\n{opening}{prompts.notes(context)}"
     if previous:
         # Preserve the concept without importing earlier votes or stale Standoff labels.
         shared += "\n\n" + previous.partition("\n### On the Record")[0].strip()

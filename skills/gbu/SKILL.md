@@ -9,7 +9,7 @@ Start every three-way standoff fresh from the supplied brief. Do not read, summa
 
 ## Quick context scan
 
-Start fresh from the supplied brief. Before opening `The Stage`, if tools are available, do a quick read-only scan of the workspace and any files the user pointed at: top-level layout, README and relevant `.md` or `.txt` notes. Do not read, summarize or reuse existing `gbu*.md` files unless the user explicitly asks to resume one. If they ask to resume without naming a file, ask which file to use. Share relevant context and constraints equally with G, B and U. Do not write config files or run a multi-step onboarding wizard. Ask one concise clarifying question if the brief or a hard constraint is missing.
+Start fresh from the supplied brief. Before opening `The Stage`, if tools are available, do a quick read-only scan of the workspace and any files the user pointed at: top-level layout, README and relevant `.md` or `.txt` notes. Keep a file supplied as the brief out of the shared notes. Do not read, summarize or reuse existing `gbu*.md` files unless the user explicitly asks to resume one. If they ask to resume without naming a file, ask which file to use. Share relevant context and constraints equally with G, B and U. Do not write config files or run a multi-step onboarding wizard. Ask one concise clarifying question if the brief or a hard constraint is missing.
 
 ## Choose the execution mode
 

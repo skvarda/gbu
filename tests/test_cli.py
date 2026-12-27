@@ -110,6 +110,95 @@ def test_persistent_default_keeps_the_selected_file(tmp_path, monkeypatch):
     assert sorted(path.name for path in tmp_path.iterdir()) == ["gbu-zoning-card-2.md", "gbu-zoning-card.md"]
 
 
+@pytest.mark.parametrize("source", [["-"], ["--brief-file", "-"], ["--brief-file", "brief.md"]])
+def test_explicit_brief_is_verbatim_and_never_shared_as_a_note(tmp_path, monkeypatch, source):
+    monkeypatch.chdir(tmp_path)
+    topic = "  Café pilot\r\nKeep it free.\n```\n"
+    if source[-1] == "-":
+        monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(topic.encode())))
+    else:
+        Path("brief.md").write_bytes(topic.encode())
+    Path("note.txt").write_text("Shared note")
+    Path("defaults.toml").write_text('topic = "Config fallback"')
+    prompts = []
+
+    def ask(role, task, system, user):
+        prompts.append((task, user))
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    assert cli.main([*source, "--context-dir", ".", "--config", "defaults.toml", "--out", "run.md"]) == 0
+    assert f"````\n{topic}\n````" in Path("run.md").read_bytes().decode()
+    assert prompts[0][1].startswith(topic) and prompts[0][1].count("Café pilot") == 1
+    assert all("Config fallback" not in user for _, user in prompts)
+    assert all("Café pilot" not in user and "Shared note" in user for task, user in prompts if task == "blind")
+
+
+def test_bad_brief_cannot_fall_back_or_overwrite_source(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "client", lambda *a, **kw: pytest.fail("unexpected client"))
+    Path("brief.txt").write_text("Original")
+    with pytest.raises(SystemExit):
+        cli.main(["--brief-file", "brief.txt", "Another topic"])
+    with pytest.raises(SystemExit):
+        cli.main(["--brief-file", "brief.txt", "--out", "./brief.txt"])
+    assert Path("brief.txt").read_text() == "Original"
+    for content in (b" \n", b"\xff"):
+        Path("bad.txt").write_bytes(content)
+        assert cli.main(["--brief-file", "bad.txt", "--context-dir", "."]) == 1
+        assert "gbu:" in capsys.readouterr().err
+
+
+def test_preview_matches_opening_request_and_hides_credentials(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("brief.md").write_text("Decide on the pilot.")
+    Path("note.txt").write_text("One customer volunteered.")
+    Path(".private.md").write_text("Hidden material")
+    Path("config.toml").write_text('api_key = "secret-config"\n[models]\nugly = "other"')
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://user:secret-url@example.test:8443/secret-path?key=secret-query")
+    monkeypatch.setenv("OPENAI_API_KEY", "secret-env")
+    args = ["--brief-file", "brief.md", "--context-dir", ".", "--config", "config.toml",
+            "--model", "default", "--max-rounds", "2", "--out", "decision.md"]
+    with monkeypatch.context() as guard:
+        guard.setattr(cli, "client", lambda *a, **kw: pytest.fail("created a client"))
+        guard.setattr(socket, "socket", lambda *a: pytest.fail("network"))
+        assert cli.main([*args, "--preview"]) == 0
+    output = capsys.readouterr().out
+    assert "Destination (OPENAI_BASE_URL): https://example.test:8443\n" in output
+    assert "narrator=default" in output and "ugly=other" in output and "14 calls" in output
+    assert "secret-" not in output and "Hidden material" not in output
+    assert not Path("decision.md").exists()
+
+    def ask(role, task, system, user):
+        if task == "narrator_open":
+            assert system in output and output.endswith(user + "\n")
+            assert "One customer volunteered." in user and user.count("Decide on the pilot.") == 1
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    assert cli.main(args) == 0
+
+
+def test_preview_resumes_once_without_credentials_or_writes(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(cli.time, "sleep", lambda _: pytest.fail("preview must exit"))
+    path = Path("decision.md")
+    previous = run("Saved brief", demo, seed=6)
+    path.write_text(previous)
+    capsys.readouterr()
+    assert cli.main(["--preview", "--mode", "persistent", "--out", str(path), "--context-dir", ".",
+                     "--snapshot-dir", "backups", "--provider", "openai", "--model", "example"]) == 0
+    output = capsys.readouterr().out
+    assert "https://api.openai.com" in output and "Saved brief" in output
+    assert "Previous decision" in output and "Sell a green build." in output
+    assert "Good backed Bad" not in output and "Run trace" not in output
+    assert path.read_text() == previous and not Path("backups").exists()
+    with pytest.raises(SystemExit):
+        cli.main(["--preview", "--dry-run"])
+
+
 def test_sprint_uses_notes_without_loading_previous_receipts(tmp_path, monkeypatch):
     (tmp_path / "brief.txt").write_text("current brief")
     (tmp_path / "gbu.md").write_text("old verdict")
