@@ -49,7 +49,8 @@ def prose(raw, label=None, refs=()):
         raw = re.sub(rf"^(?:{label}{arrow}\s*:\s*)+", "", raw)
     if (not raw or signed_markdown
             or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*(?:[:→]|->))|<[/!?a-zA-Z]|"
-                         r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw)):
+                         r"(?:Winner \(2–1\)|Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):|"
+                         r"^\s*(?:-\s*)?Votes:", raw)):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
 
@@ -149,13 +150,16 @@ def concrete(flag, pitches, opening):
 def decide(votes, pitches, opening, rng, seed, pending):
     tally = Counter(choice for choice, _ in votes.values())
     ballots = ", ".join(f"{r}→{v}" for r, (v, _) in votes.items())
+    support = " · ".join(f"{VOICE_NAMES[r]} backed {VOICE_NAMES[v]}" for r, (v, _) in votes.items())
     counts = " ".join(f"{r}={tally[r]}" for r in ROLES)
     vote_trace = f"Votes: {ballots} | {counts}"
     print(vote_trace)
+    majority = ""
     dissent = chance = "None"
     roll = None
     if len(tally) == 2:
         winner, minority = (r for r, _ in tally.most_common())
+        majority = f"- **Winner (2–1):** {pitches[winner].markdown()}\n"
         dissent = pitches[minority].markdown()
     else:
         flags = [concrete(f, pitches, opening) for _, f in votes.values()]
@@ -172,7 +176,9 @@ def decide(votes, pitches, opening, rng, seed, pending):
             lost = " · ".join(pitches[r].markdown() for r in ROLES if r != winner)
             chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner].markdown()} "
                       f"Overruled: {lost}")
-    record = (f"- **Outvoted (2–1):** {dissent}\n"
+    record = (f"- **Votes:** {support}\n"
+              f"{majority}"
+              f"- **Outvoted (2–1):** {dissent}\n"
               f"- **Drawn by Lot (1–1–1):** {chance}\n"
               f"{HUMAN}{pending or 'None'}")
     outcome = f"Winner: {winner}" if winner else "No winner"

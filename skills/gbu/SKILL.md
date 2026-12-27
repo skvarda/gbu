@@ -80,9 +80,9 @@ A voter may flag any pitch with a concrete hard-to-undo cost or a change to the 
 
 Require a verbatim quote of at least two words from that pitch. Name the actual payment, loss, disclosure or binding action in at most 240 characters. For a change of problem, replace `cost` with `premise` containing the full text after `Fixed:` and quote the changed goal. Ignore vague caution, preferences and ungrounded flags.
 
-Check one ballot each from G, B and U. Tally by owner and log the votes and counts. Only two outcomes are valid.
+Check one ballot each from G, B and U. Tally by owner and log the votes and counts. Under `Votes`, show each voter's final validated choice by name, in Good, Bad, Ugly order. For example, `Good backed Bad · Bad backed Ugly · Ugly backed Bad`. Use the same ballots for the record and the trace. Only two outcomes are valid.
 
-- **2–1–0.** The two-vote pitch wins. Under `Outvoted (2–1)`, copy the complete one-vote pitch, including its owner, cited labels and actual proposal text. Never roll.
+- **2–1–0.** Under `Winner (2–1)`, copy the complete two-vote pitch. Under `Outvoted (2–1)`, copy the complete one-vote pitch. Include the owner, cited labels and exact proposal text for each. Never roll. Omit the `Winner (2–1)` line for ties.
 - **1–1–1.** If any tied pitch has a valid flag, record all three options and the concrete reasons for the human under `Your Call`. No winner or roll. Otherwise, with real tools, execute `roll = rng.randint(1, 3)` exactly once and select `"GBU"[roll - 1]`, independent of speaking order. Record the seed, roll, mapping, winner and both overruled options under `Drawn by Lot (1–1–1)`. In a simulation, make a simulated choice with no random draw, label it as simulated, and list both alternatives under `Drawn by Lot (1–1–1)`; reserve `Your Call` for a tie with a valid flag.
 
 ## 4. Close and deliver
@@ -113,6 +113,8 @@ Stakes: …
 <finished concept or human question>
 
 ### On the Record
+- **Votes:** …
+- **Winner (2–1):** …
 - **Outvoted (2–1):** …
 - **Drawn by Lot (1–1–1):** …
 - **Your Call:** …

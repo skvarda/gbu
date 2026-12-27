@@ -32,7 +32,7 @@ No pitch can receive its owner's vote. Three votes can therefore split only two 
 
 | Tally | Outcome |
 | --- | --- |
-| 2–1–0 | The two-vote pitch wins. Preserve the one-vote pitch and its sources as dissent. |
+| 2–1–0 | Print the full winning pitch and the one-vote dissent, each with its sources. |
 | 1–1–1 | Check concrete flags before deciding whether to roll. |
 
 One owned pitch per voice makes self-voting unambiguous. There is no extra model call to extract options, score them or merge competing ideas.
@@ -47,7 +47,7 @@ A single conversation can simulate the roles. The skill labels missing isolation
 
 ## 6. One readable artifact
 
-The closing Narrator receives the Stage and only the winning pitch and its cited lines. It writes the verdict in plain prose without a pitch prefix. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote.
+The closing Narrator receives the Stage and only the winning pitch and its cited lines. It writes the verdict in plain prose without a pitch prefix. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote. The visible votes and the trace come from the same validated ballots. The next run omits the individual votes from its context.
 
 `gbu-<slug>.md` contains the title, The Brief, The Stage, The Verdict, On the Record, the complete Standoff and a compact run-trace comment. The record preserves outvoted pitches, drawn lots and open calls with citations such as `Pitch Bad (from Good R1, Ugly R2): …`. See the [scripted offline example](offline-demo.md).
 

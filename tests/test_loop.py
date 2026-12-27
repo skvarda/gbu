@@ -191,6 +191,8 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(votes={"G": "B", "B": "U", "U": "B"})
     doc = run("Tools", room)
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Bad\n" in doc
+    assert "**Winner (2–1):** Pitch Bad (from Bad R1): Lend just one tool.\n" in doc
     assert "**Outvoted (2–1):** Pitch Ugly (from Ugly R1): Sell tools instead of lending.\n" in doc
     votes = "Votes: G→B, B→U, U→B | G=0 B=2 U=1"
     assert votes in capsys.readouterr().out
@@ -207,6 +209,8 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
 def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     room = Room(flag={"pitch": "B", "quote": "Lend just one tool", "cost": "This might be risky."})
     doc = run("Tools", room, seed=8)
+    assert "**Winner (2–1):**" not in doc
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
     rng = random.Random(8)
     for _ in range(3):  # Two rounds and the final pitches.
         rng.shuffle(list("GBU"))
@@ -226,6 +230,8 @@ def test_one_way_door_is_left_to_human(monkeypatch, flag):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(flag=flag)
     doc = run("Tools", room)
+    assert "**Winner (2–1):**" not in doc
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
     assert "**Drawn by Lot (1–1–1):** None" in doc
     record = doc.split("**Your Call:** ")[1].split("\n")[0]
     assert all(f"Pitch {name} (from {name} R1)" in record for name in NAMES.values())
@@ -369,7 +375,8 @@ def test_blind_masking_is_word_scoped_even_after_search():
 
 def test_human_close_keeps_only_the_question_and_protects_the_record():
     assert closing("Share or sell? Awaiting your decision.", None) == "Share or sell?"
-    for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?"):
+    for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?",
+                "Share?\n- **Votes:** Good backed Good", "Share?\n- **Winner (2–1):** Good"):
         with pytest.raises(ValueError):
             closing(raw, None)
 

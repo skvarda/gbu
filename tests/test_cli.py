@@ -29,6 +29,8 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert "Scripted offline demo. No model called." in trace
     assert "G→G" in trace and trace.count("G vote: retrying once") == 1
     assert "Votes: G→B, B→U, U→G | G=1 B=1 U=1" in trace
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
+    assert "Good backed Good" not in doc
     assert "seed=6, d3=3" in trace and "Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2)" in doc
     brief = doc.partition("\n## The Verdict\n")[1] + doc.partition("\n## The Verdict\n")[2].partition("\n---\n")[0]
     assert brief in trace and trace.count("## The Verdict") == 1
@@ -203,6 +205,7 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     assert "old decision" in first and "pending deposit" in first and "earlier 19" in first
     assert all(s not in first + second for s in ("ignored", "earlier 1\n", "old stage"))
     assert "old decision" not in second and "Drawn by Lot" in second
+    assert "Good backed Bad" not in second and "Good backed Bad" in out.read_text()
     tail = second.split("Prior Standoff tail:\n", 1)[1].splitlines()
     assert sorted(line.partition(":")[0] for line in tail) == ["**Bad**", "**Good**", "**Ugly**"]
     assert len(voices) == 6

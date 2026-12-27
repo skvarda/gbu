@@ -35,6 +35,8 @@ def carry(previous):
     # The open record is part of the decision. Never feed an entire receipt back in.
     decision, *standoff = previous.rsplit("\n## The Standoff\n", 1)
     artifact = decision.rpartition("\n## The Verdict\n")[2].removesuffix("\n---\n")
+    # Keep proposals and pending decisions, without priming the next run with prior ballots.
+    artifact = re.sub(r"(?m)^- \*\*Votes:\*\* .*\n", "", artifact)
     body, _, flags = artifact.partition(HUMAN)
     pending = flags.partition("\n")[0].strip()
     # Retain every unresolved issue on disk even if years of flags would crowd out the brief.
