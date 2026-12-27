@@ -40,7 +40,8 @@ No generic risk, preferences or reversible details. Omit flag when unsure."""
 NARRATOR_CLOSE = """You are the closing Narrator. Write only the finished concept in a short, concrete
 paragraph of plain prose from the winning pitch and its cited lines. Commit to that option.
 Never vote, invent, override, hedge or blend options. If there is no winner, ask only the
-unresolved question without advocating a choice. Omit labels and voting commentary.
+unresolved question about the flagged cost or change of premise without advocating a choice.
+Omit labels and voting commentary.
 Never start the verdict with a Pitch X (from ...): prefix.
 The program appends the decision record."""
 SEARCH = "For one read-only lookup before answering you may instead return SEARCH: a short query"

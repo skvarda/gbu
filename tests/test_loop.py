@@ -226,6 +226,22 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     assert all(doc.split("## The Standoff")[1].count(text) == 1 for text in OPEN.values())
 
 
+def test_majority_keeps_a_concrete_warning_without_changing_the_call(monkeypatch):
+    monkeypatch.setattr(random.Random, "randint", forbid_roll)
+    flag = {"pitch": "G", "quote": "nonrefundable deposit", "cost": "Forfeit $500 on cancellation."}
+    room = Room(votes=dict(CYCLE, B="G"), flag=flag)
+    doc = run("Tools", room)
+    assert "**Winner (2–1):** Pitch Good" in doc and "**Your Call:** None" in doc
+    assert "**Before acting:** Good — “nonrefundable deposit” — Forfeit $500 on cancellation." in doc
+    assert "Forfeit" not in room.prompts("narrator_close")[0][2]
+    # Don't attach a losing pitch's cost, or a fabricated quote, to the winner.
+    room.votes = dict(CYCLE, U="B")
+    assert "Before acting" not in run("Tools", room)
+    room.votes = dict(CYCLE, B="G")
+    room.flag = dict(flag, quote="another fee")
+    assert "Before acting" not in run("Tools", room)
+
+
 def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     room = Room(flag={"pitch": "B", "quote": "Lend just one tool", "cost": "This might be risky."})
     doc = run("Tools", room, seed=8)
@@ -250,13 +266,16 @@ def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
 def test_one_way_door_is_left_to_human(monkeypatch, flag):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(flag=flag)
-    doc = run("Tools", room)
+    doc = run("Tools", room, pending="Unrelated prior flag")
     assert "**Winner (2–1):**" not in doc
     assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
     assert "**Drawn by Lot (1–1–1):** None" in doc
     record = doc.split("**Your Call:** ")[1].split("\n")[0]
     assert all(f"Pitch {name} (from {name} R1)" in record for name in NAMES.values())
-    assert flag["quote"] in record and "No winner" in room.prompts("narrator_close")[0][2]
+    closing_prompt = room.prompts("narrator_close")[0][2]
+    assert flag["quote"] in record and "No winner" in closing_prompt
+    assert flag.get("cost", flag.get("premise")) in closing_prompt
+    assert "Unrelated prior flag" in record and "Unrelated prior flag" not in closing_prompt
     assert "What should neighbors share?" in doc
 
 
@@ -398,7 +417,8 @@ def test_blind_masking_is_word_scoped_even_after_search():
 def test_human_close_keeps_only_the_question_and_protects_the_record():
     assert closing("Share or sell? Awaiting your decision.", None) == "Share or sell?"
     for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?",
-                "Share?\n- **Votes:** Good backed Good", "Share?\n- **Winner (2–1):** Good"):
+                "Share?\n- **Votes:** Good backed Good", "Share?\n- **Winner (2–1):** Good",
+                "Share?\n- **Before acting:** pay a deposit."):
         with pytest.raises(ValueError):
             closing(raw, None)
 

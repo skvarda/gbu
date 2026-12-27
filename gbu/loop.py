@@ -50,7 +50,7 @@ def prose(raw, label=None, refs=()):
     if (not raw or signed_markdown
             or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*(?:[:→]|->))|<[/!?a-zA-Z]|"
                          r"(?:Winner \(2–1\)|Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):|"
-                         r"^\s*(?:-\s*)?Votes:", raw)):
+                         r"^\s*(?:-\s*)?(?:Votes|Before acting):", raw)):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
 
@@ -126,7 +126,7 @@ def ballot(raw, voter):
 
 
 def concrete(flag, pitches, opening):
-    """Require a cited action and a specific consequence, or a quoted change of problem."""
+    """Return the affected owner and a grounded concern, or None for an unsupported flag."""
     if not isinstance(flag, dict) or not all(isinstance(x, str) and x.isprintable() for x in flag.values()):
         return None
     target, quote = flag.get("pitch"), flag.get("quote", "")
@@ -135,7 +135,7 @@ def concrete(flag, pitches, opening):
     premise = flag.get("premise", "")
     fixed = opening.splitlines()[0].partition(":")[2].strip().rstrip(".")
     if fixed and premise.rstrip(".").casefold() == fixed.casefold() and quote.lower() not in fixed.lower():
-        return f"{target} changes “{fixed}” to “{quote}”"
+        return target, f"changes “{fixed}” to “{quote}”"
     cost = flag.get("cost", "")
     if len(cost) > 240 or re.search(r"[<>*]", cost):
         return None
@@ -145,7 +145,7 @@ def concrete(flag, pitches, opening):
     commitment = re.search(r"\b(?:migrates? prod(?:uction)? data|"
                            r"locks? in (?:a |the )?vendor for (?:a|one|\d+) (?:month|year)s?)\b", cost, re.I)
     if amount or commitment or (action and len(cost.split()) >= 3):
-        return f"{target} — “{quote}” — {cost}"
+        return target, f"— “{quote}” — {cost}"
     return None
 
 
@@ -156,18 +156,22 @@ def decide(votes, pitches, opening, rng, seed, pending):
     counts = " ".join(f"{r}={tally[r]}" for r in ROLES)
     vote_trace = f"Votes: {ballots} | {counts}"
     print(vote_trace)
+    flags = [concrete(f, pitches, opening) for _, f in votes.values()]
+    concerns = list(dict.fromkeys(filter(None, flags)))
     majority = ""
     dissent = chance = "None"
     roll = None
     if len(tally) == 2:
         winner, minority = (r for r, _ in tally.most_common())
         majority = f"- **Winner (2–1):** {pitches[winner].markdown()}\n"
+        for owner, detail in concerns:
+            if owner == winner:
+                majority += f"- **Before acting:** {VOICE_NAMES[owner]} {detail}\n"
         dissent = pitches[minority].markdown()
     else:
-        flags = [concrete(f, pitches, opening) for _, f in votes.values()]
-        reasons = list(dict.fromkeys(filter(None, flags)))
-        if reasons:
+        if concerns:
             winner = None
+            reasons = [f"{owner} {detail}" for owner, detail in concerns]
             issue = " · ".join(reasons + [pitches[r].markdown() for r in ROLES])
             legacy_issue = " · ".join(reasons + [str(pitches[r]) for r in ROLES])
             if issue not in pending and legacy_issue not in pending:
@@ -187,7 +191,7 @@ def decide(votes, pitches, opening, rng, seed, pending):
     print(outcome, record, sep="\n")
     if roll is not None:
         outcome += f" (d3={roll}, 1=G, 2=B, 3=U)"
-    return winner, record, f"{vote_trace}\n{outcome}"
+    return winner, record, f"{vote_trace}\n{outcome}", concerns
 
 
 def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None):
@@ -263,11 +267,13 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
     votes = {r: request(r, "vote", slate, lambda raw: ballot(raw, r), order="".join(order))
              for r in ROLES}
-    winner, record, decision_trace = decide(votes, pitches, opening, rng, seed, pending)
-    thread = "No winner. Decision reserved for the human.\n" + "\n".join(map(str, pitches.values()))
+    winner, record, decision_trace, concerns = decide(votes, pitches, opening, rng, seed, pending)
     if winner:
         choice = pitches[winner]
         thread = f"Winner: {choice}\n" + "\n".join(str(x) for x in canvas if x.label in choice.refs)
+    else:
+        thread = "No winner. Decision reserved for the human.\n" + "\n".join(map(str, pitches.values()))
+        thread += "\nCurrent flags:\n" + "\n".join(f"{owner} {detail}" for owner, detail in concerns)
     artifact = request("N", "narrator_close", f"## The Stage\n{opening}\n\n{thread}",
                        lambda raw: closing(raw, winner))
     title = (topic.strip() or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72].rstrip()

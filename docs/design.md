@@ -41,13 +41,13 @@ One owned pitch per voice makes self-voting unambiguous. There is no extra model
 
 A flag needs an exact excerpt from the pitch and either a specific hard-to-undo cost or the original fixed premise that the pitch would change. A nonrefundable payment can qualify. A general worry about adoption cannot. The engine checks the supplied evidence with simple rules. The voices can still miss a consequence.
 
-For a flagged tie, keep all options and their reasons open for the human. For a reversible tie, draw once with a three-sided die. The fixed mapping is 1 → G, 2 → B, 3 → U. Log the seed, speaking orders, slate and votes. Put the roll and alternatives in the decision record. No additional debate round follows a tie.
+For a majority, print each concrete flag on the winner under `Before acting`. The winner stands. For a flagged tie, keep all options and their reasons open for the human. For a reversible tie, draw once with a three-sided die. The fixed mapping is 1 → G, 2 → B, 3 → U. Log the seed, speaking orders, slate and votes. Put the roll and alternatives in the decision record. No additional debate round follows a tie.
 
 A single conversation can simulate the roles. The skill labels missing isolation or randomness up front. A simulated result cannot establish that independent calls or a random draw took place.
 
 ## 6. One readable artifact
 
-The closing Narrator receives the Stage and only the winning pitch and its cited lines. It writes the verdict in plain prose without a pitch prefix. For a flagged tie it receives the tied options and asks the outstanding question. The engine renders the record independently so prose cannot replace the vote. The visible votes and the trace come from the same validated ballots. The next run omits the individual votes from its context.
+The closing Narrator receives the Stage and only the winning pitch and its cited lines. It writes the verdict in plain prose without a pitch prefix. For a flagged tie it gets the tied options and the current flags so it can ask about the specific consequence. Earlier pending decisions stay in the record. The engine renders the record independently so prose cannot replace the vote. The visible votes and the trace come from the same validated ballots. The next run omits the individual votes from its context.
 
 `gbu-<slug>.md` contains the title, The Brief, The Stage, The Verdict, On the Record, the complete Standoff and a compact run-trace comment. The record preserves outvoted pitches, drawn lots and open calls with citations such as `Pitch Bad (from Good R1, Ugly R2): …`. See the [scripted offline example](offline-demo.md).
 
