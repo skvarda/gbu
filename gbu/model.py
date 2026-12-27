@@ -88,9 +88,9 @@ def demo(role, task, system, user):
             return {"G": "G1: Preview the next release across every repo.",
                     "B": "B1: Sell an hour with a maintainer.",
                     "U": "U1: Help teams get off pinned versions."}[role]
-        return {"G": "G1, G2: Sell nightly checks across every repo.",
-                "B": "B1, B2: Offer a flat-rate, one-hour upgrade clinic.",
-                "U": "U1, U2, B2: Pilot a fixed-price upgrade PR for one repo."}[role]
+        return {"G": "G1, G2: Sell nightly checks across all 500 repos. Catch breakage before release without selling another weekend.",
+                "B": "B1, B2: Offer a one-hour upgrade clinic for a flat fee. One maintainer and one repo are enough to start.",
+                "U": "U1, U2, B2: Pilot a fixed-price upgrade PR for one repo. Give the team a green build so they can stop pinning the old version."}[role]
     if task == "vote":
         # Deliberately try a self-vote once to exercise the real correction path.
         if role == "G" and "Correction:" not in system:

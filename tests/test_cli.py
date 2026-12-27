@@ -56,6 +56,8 @@ def test_skill_matches_cli_voice_and_turn_instructions():
         name, description = lens.split(". ", 1)
         assert f"**{role} · {name}.** {description}" in skill
     assert all(line in skill for line in prompts.BLIND.splitlines()[:2])
+    assert prompts.LINE.splitlines()[1] in skill
+    assert prompts.PITCH.splitlines()[1] in skill
     assert prompts.VOTE.splitlines()[1] in skill
     assert "Never start the verdict with a `Pitch X (from ...):` prefix." in skill
     assert "Never start the verdict with a Pitch X (from ...): prefix." in prompts.NARRATOR_CLOSE

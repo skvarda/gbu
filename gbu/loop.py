@@ -98,6 +98,8 @@ def entry(raw, label, canvas):
         raise ValueError("You cannot pass here. Write a substantive idea.")
     if re.match(r"(?i)(great point|i agree|absolutely|good point)\b", text):
         raise ValueError("Remove the polite filler. Start with the idea.")
+    if not pitch and canvas and any(text.casefold() == line.text.casefold() for line in canvas):
+        raise ValueError(f"That repeats an existing line. Make a concrete change or return exactly {PASS}")
     limit = 2 if pitch else 3
     counted = re.sub(r"\b(?:e\.g|i\.e|vs)\.", "", text, flags=re.I)
     sentences = len(re.split(r"[.!?]+\s+", counted))
@@ -173,9 +175,9 @@ def decide(votes, pitches, opening, rng, seed, pending):
         else:
             roll = rng.randint(1, 3)
             winner = ROLES[roll - 1]
-            lost = " · ".join(pitches[r].markdown() for r in ROLES if r != winner)
-            chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner].markdown()} "
-                      f"Overruled: {lost}")
+            lost = "".join(f"\n  - Overruled: {pitches[r].markdown()}" for r in ROLES if r != winner)
+            chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U)."
+                      f"\n  - Won: {pitches[winner].markdown()}{lost}")
     record = (f"- **Votes:** {support}\n"
               f"{majority}"
               f"- **Outvoted (2–1):** {dissent}\n"

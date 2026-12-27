@@ -53,7 +53,7 @@ Its sharpest turn is using the janitorial supply invoice as an anonymous 2am cen
 Put three agents in one thread and the first decent answer can become the plan. By the third “great point,” everyone’s polishing it. What would the other two have said if they’d never seen it?
 
 - **Open blind.** A neutral Narrator opens `The Stage`. Good pushes ambition and craft, Bad challenges what breaks or fails to matter, and Ugly looks for leverage in how people behave. Each commits to a distinct stance before seeing anyone else's answer.
-- **Argue on one page.** GBU shuffles the speaking order each round. The Standoff names the speaker and the turns they respond to, as in **Ugly** *(on Good R1, Ugly R1)*.
+- **Argue on one page.** After the blind opening, each voice tests a rival’s idea and proposes one change. Final pitches explain why the idea works and answer the strongest objection raised. GBU shuffles the speaking order each round and credits the turns each writer builds on, as in **Ugly** *(on Good R1, Ugly R1)*.
 - **Give each writer one vote.** Each makes a final pitch and must back one of the other two. See who backed whom under `On the Record`. For a 2–1 result, compare the Narrator’s verdict with the exact winning pitch and the dissent, each credited to the lines it used. The Narrator has no vote or veto.
 - **Admit a tie.** At 1–1–1, you decide if a voter flags a specific cost that's hard to undo or a change to the premise. Otherwise the CLI rolls a three-sided die and records the draw. You can see exactly where agreement ran out.
 

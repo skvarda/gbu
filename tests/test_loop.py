@@ -60,6 +60,7 @@ def test_blind_opening_and_unanimous_stop():
     assert len(room.prompts("line")) == 3
     for _, system, _ in room.prompts("line"):
         assert "Make one concrete change." in system
+        assert "Test a rival's strongest idea." in system
         assert "Cite only the line labels needed for that change" in system
         assert "Do not copy or lightly restate" in system
     assert "PASS" not in doc
@@ -67,6 +68,7 @@ def test_blind_opening_and_unanimous_stop():
     assert sorted(r for r, _, _ in room.prompts("pitch")) == list("BGU")
     for _, system, _ in room.prompts("pitch"):
         assert "Commit to one concrete proposal." in system
+        assert "address the strongest objection" in system
         assert "Cite only the line labels needed for it." in system
         assert "Make one concrete change" not in system
         assert "Do not copy or lightly restate" not in system
@@ -138,6 +140,24 @@ def test_immutable_lines_and_no_forged_entries():
 
     with pytest.raises(ValueError, match="U"):
         run("Tools", ask)
+
+
+def test_repeated_turn_gets_one_chance_to_change_or_pass():
+    room = Room()
+
+    def ask(role, task, system, user):
+        answer = room(role, task, system, user)
+        if task == "line" and role == "B" and "Correction:" not in system:
+            return "B2 → G1: SHARE A DRILL."
+        return answer
+
+    doc = run("Tools", ask)
+    first, retry = [s for r, s, _ in room.prompts("line") if r == "B"]
+    assert "repeats an existing line" in retry.removeprefix(first)
+    assert "### Round 2" not in doc and "SHARE A DRILL" not in doc
+    # An independent opening or a pitch may legitimately agree with an existing idea.
+    opening = entry("G1: Share a drill.", "G1", ())
+    assert entry("G1: Share a drill.", "B", (opening,)).text == opening.text
 
 
 @pytest.mark.parametrize("step,reply", [
@@ -217,7 +237,8 @@ def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     roll = rng.randint(1, 3)
     assert f"seed=8" in doc and f"d3={roll}" in doc
     assert f"Pitch {'GBU'[roll-1]}" in room.prompts("narrator_close")[0][2]
-    assert "Overruled:" in doc and all(f"Pitch {name} (from {name} R1)" in doc for name in NAMES.values())
+    assert doc.count("\n  - Won: ") == 1 and doc.count("\n  - Overruled: ") == 2
+    assert all(f"Pitch {name} (from {name} R1)" in doc for name in NAMES.values())
     assert "**Your Call:** None" in doc
 
 
@@ -335,7 +356,8 @@ def test_entry_limit_counts_only_prose(size):
     text = "x" * (size - 1) + "."
     opening = entry("G1: " + text, "G1", ())
     assert opening.text == text
-    assert entry("B2 → G1: " + text, "B2", (opening,)).text == text
+    reply = "y" * (size - 1) + "."
+    assert entry("B2 → G1: " + reply, "B2", (opening,)).text == reply
     assert entry("G1: " + text, "U", (opening,)).text == text
 
 

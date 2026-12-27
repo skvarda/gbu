@@ -21,11 +21,13 @@ BLIND = """Commit to one sharp, non-obvious stance from your lens. Name the defa
 Write 1–3 concise sentences on one line, up to 1000 characters of prose.
 Use exactly this format: {label}: your idea"""
 LINE = """Add one new line of 1–3 concise sentences. Make one concrete change.
+Test a rival's strongest idea. Name a weak assumption or missed opportunity and show how it changes the plan.
 Cite only the line labels needed for that change.
 Do not copy or lightly restate an existing line.
 Format: {label} → {other}1: your idea (separate multiple targets with commas).
 Only if you have nothing genuinely new, return exactly PASS: no new line"""
 PITCH = """Submit ONE final pitch in 1–2 sentences on one line. Commit to one concrete proposal.
+Build only from the cited lines. Say why the bet works and address the strongest objection raised against it, if any.
 Cite only the line labels needed for it.
 Format: G1, B1: your concrete proposal (use the actual supporting labels)."""
 VOTE = """Choose exactly one of {choices}. Never vote for yourself. Return only JSON: {{"vote":"<letter>"}}.
