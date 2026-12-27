@@ -37,6 +37,8 @@ any pitch. Add "flag": {{"pitch":"<letter>","quote":"exact action from pitch","c
 or replace "cost" with "premise": "exact full core problem after Fixed:". Quote the new goal in "quote".
 For costs, name the actual payment, binding action, disclosure or loss in one short sentence.
 No generic risk, preferences or reversible details. Omit flag when unsure."""
+BLIND_VOTE = """X and Y are your rivals. Z is your own pitch and cannot receive your vote.
+Use only X, Y or Z in flag.pitch. Compare the proposals on their merits, without guessing authors."""
 NARRATOR_CLOSE = """You are the closing Narrator. Write only the finished concept in a short, concrete
 paragraph of plain prose from the winning pitch and its cited lines. Commit to that option.
 Never vote, invent, override, hedge or blend options. If there is no winner, ask only the
@@ -56,10 +58,13 @@ def opening_message(topic, context, previous):
     return topic + notes(context) + "\n\n" + previous
 
 
-def system(role, task, label="", order="GBU"):
+def system(role, task, label="", order="GBU", *, blind_vote=False):
     if role == "N":
         return (NARRATOR_OPEN if task == "narrator_open" else NARRATOR_CLOSE) + "\n" + DATA
     others = order.replace(role, "")
     prompt = {"blind": BLIND, "line": LINE, "pitch": PITCH, "vote": VOTE}[task]
+    if task == "vote" and blind_vote:
+        others = "XY"
+        prompt += "\n" + BLIND_VOTE
     return "\n".join((VOICE.format(role=role, lens=LENS[role]), DATA,
                       prompt.format(label=label, other=others[0], choices=" or ".join(others))))

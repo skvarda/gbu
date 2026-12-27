@@ -124,6 +124,20 @@ printf '%s\n' 'How can we keep the CLI free?' 'No ads.' | gbu --preview -
 
 Use either a positional brief or `--brief-file PATH`. A single `-` or `--brief-file -` reads standard input. An explicit brief takes precedence over the TOML topic. GBU reads the brief once, preserves its line breaks and skips that file when collecting notes for the writers. Keep the output path separate.
 
+### Try a blind vote
+
+The default ballot shows the same shuffled slate to all three voters. If everyone picks the first eligible rival, that alone produces a 2–1 winner. Try this offline experiment.
+
+```sh
+gbu --dry-run --blind-vote --out gbu-blind-demo.md
+```
+
+Here each scripted voter picks X after Good’s rejected self-vote. Every pitch appears once as X and once as Y, so the result is 1–1–1. Each voter can flag their own pitch Z but cannot vote for it. Inspect the mapping in the Markdown run trace.
+
+Add `--blind-vote` to any live command, or ask the skill for a “blind vote.” Only the voting step masks author labels and replaces citations with neutral line numbers. The prose can still give an author away. The saved decision keeps real names and sources. See [how the rotation works](docs/design.md#blind-voting).
+
+### Choose a model
+
 Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter, Groq or Together. Choose one command below and use a model ID your server offers.
 
 **Local models.** GBU defaults to `qwen2.5:7b` on Ollama for a quick smoke test. Small 7B models can repeat earlier lines and converge on identical pitches. For more distinct voices, try a larger local model (14B–35B+), a stronger hosted model or the [agent skill](skills/gbu/SKILL.md).

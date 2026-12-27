@@ -68,13 +68,17 @@ Only a standalone `PASS: no new line` signals no new contribution. Log it withou
 
 ## 3. Pitch and vote
 
-Collect one independent pitch per voice from the final Standoff. Commit to one concrete proposal and cite only the line labels needed for it. Build only from the cited lines. Say why the bet works and address the strongest objection raised against it, if any. Use `Pitch G (from G1, B2): …` with the actual owner and supporting labels. Require 1–2 sentences, at most 1000 characters of prose. Show all three pitches in the same shuffled order to every voter. Withhold other votes.
+Collect one independent pitch per voice from the final Standoff. Commit to one concrete proposal and cite only the line labels needed for it. Build only from the cited lines. Say why the bet works and address the strongest objection raised against it, if any. Use `Pitch G (from G1, B2): …` with the actual owner and supporting labels. Require 1–2 sentences, at most 1000 characters of prose. By default, show all three named pitches in the same shuffled order to every voter. Withhold other votes.
 
-Each voice returns one JSON object such as `{"vote":"B"}`. Allow exactly one letter naming **another** pitch. Reject self-votes, duplicate keys, extra votes and unknown fields. Only `flag` is optional. For any malformed answer at any step, request one correction from that voice. If it fails again, report the failure and leave existing output intact.
+**Optional blind vote.** If requested, use fresh voting contexts. Keep each voter's lens, the Stage and shared notes. Number the Standoff lines L1, L2, … in speaking order and translate citations to those numbers. Hide the signatures. Treat the shuffled pitch order as a circle. Show each voter the next pitch as X, the previous pitch as Y and their own as Z. Keep the mapping private and fixed on retry. In a shared chat, label this masking as simulated.
+
+Only X and Y can receive a vote in blind mode. X, Y and Z can all be flagged. Decode both `vote` and `flag.pitch` with that voter's mapping before validating quotes or tallying. Record the keys in the trace, e.g. `Blind ballots (X/Y/Z): G=BUG, B=UGB, U=GBU` for pitch order GBU. Restore the original names and citations for the Narrator and saved decision.
+
+Each voice returns one JSON object such as `{"vote":"B"}` for named ballots or `{"vote":"X"}` for blind ballots. Allow exactly one letter naming **another** pitch. Reject self-votes, duplicate keys, extra votes and unknown fields. Only `flag` is optional. For any malformed answer at any step, request one correction from that voice. If it fails again, report the failure and leave existing output intact.
 
 Favor the highest-leverage, non-obvious pitch that survives scrutiny over a safe, watered-down compromise.
 
-A voter may flag any pitch with a concrete hard-to-undo cost or a change to the core problem. Here G votes for U and flags a commitment in B.
+A voter may flag any pitch with a concrete hard-to-undo cost or a change to the core problem. On a named ballot, G can vote for U and flag a commitment in B.
 
 ```json
 {"vote":"U","flag":{"pitch":"B","quote":"pay a nonrefundable deposit","cost":"Forfeit $500 on cancellation."}}

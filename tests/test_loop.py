@@ -1,10 +1,11 @@
 import json
 import random
 from dataclasses import FrozenInstanceError
+from itertools import permutations, product
 
 import pytest
 
-from gbu.loop import Line, ballot, closing, concrete, entry, run
+from gbu.loop import Line, ballot, blind_keys, closing, concrete, entry, run
 
 STAGE = "Fixed: Help neighbors share tools.\nOpen: How to lend them.\nStakes: Lost tools."
 OPEN = {"G": "Share a drill.", "B": "Cut the catalog.", "U": "Ask the caretaker."}
@@ -205,6 +206,65 @@ def test_one_vote_each_reprompts_once(invalid):
 
 def forbid_roll(*args):
     pytest.fail("Only reversible deadlocks get a die roll")
+
+
+def test_all_blind_ballots_balance_position_and_preserve_every_legal_vote():
+    for order in permutations("GBU"):
+        keys = blind_keys(order)
+        for alias in "XYZ":
+            assert {key[alias] for key in keys.values()} == set("GBU")
+        for role, key in keys.items():
+            assert key["Z"] == role
+            for invalid in ("G", "B", "U", "Z", ["X", "Y"]):
+                with pytest.raises(ValueError):
+                    ballot(json.dumps({"vote": invalid}), role, key)
+        outcomes = set()
+        for choices in product("XY", repeat=3):
+            owners = tuple(ballot(json.dumps({"vote": a}), r, keys[r])[0] for r, a in zip("GBU", choices))
+            if len(set(choices)) == 1:
+                assert set(owners) == set("GBU")
+            outcomes.add(owners)
+        assert outcomes == set(product("BU", "GU", "GB"))
+
+
+def test_blind_vote_masks_signatures_and_restores_the_winning_thread():
+    room = Room(votes={"G": "X", "B": "X", "U": "Y"})
+    doc = run("Tools", room, context="Library notes", blind_vote=True, seed=6)
+    # Seed 6 gives openings BGU and pitches BUG after the all-pass round.
+    assert "Blind ballots (X/Y/Z): G=BUG, B=UGB, U=GBU" in doc
+    assert "Votes: G→B, B→U, U→B | G=0 B=2 U=1" in doc
+    assert "**Winner (2–1):** Pitch Bad (from Bad R1): Lend just one tool." in doc
+    assert "Winner: Pitch B" in room.prompts("narrator_close")[0][2]
+    for role, system, user in room.prompts("vote"):
+        assert "Choose exactly one of X or Y" in system
+        assert all(x in user for x in ("Library notes", STAGE, *OPEN.values()))
+        assert all(x not in user for x in ("G1", "B1", "U1", "Pitch G", "Pitch B", "Pitch U"))
+        assert f"Pitch Z (from L{'BGU'.index(role) + 1}): {PITCH[role][4:]}" in user
+        if role == "G":
+            assert "Pitch X (from L1): Lend just one tool." in user
+            assert "Pitch Y (from L3): Sell tools instead of lending." in user
+
+
+def test_blind_vote_retries_with_same_key_and_remaps_flags(monkeypatch):
+    monkeypatch.setattr(random.Random, "randint", forbid_roll)
+    flag = {"pitch": "Z", "quote": "nonrefundable deposit", "cost": "Forfeit $500."}
+    room = Room(votes=dict.fromkeys("GBU", "X"), flag=flag)
+
+    def ask(role, task, system, user):
+        reply = room(role, task, system, user)
+        if task == "vote" and role == "G" and "Correction:" not in system:
+            return '{"vote":"Z"}'
+        return reply
+
+    doc = run("Tools", ask, blind_vote=True, seed=6)
+    first, retry = [u for r, _, u in room.prompts("vote") if r == "G"]
+    assert first == retry
+    assert "**Your Call:** G — “nonrefundable deposit” — Forfeit $500." in doc
+    assert "No winner" in doc and "d3=" not in doc
+    key = blind_keys("BUG")["G"]
+    assert ballot('{"vote":"X","flag":{"pitch":"Y"}}', "G", key) == ("B", {"pitch": "U"})
+    with pytest.raises(ValueError, match="flag.pitch"):
+        ballot('{"vote":"X","flag":{"pitch":"B"}}', "G", key)
 
 
 def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):

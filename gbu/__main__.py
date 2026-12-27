@@ -67,8 +67,8 @@ def carry(previous):
     return previous, "" if pending == "None" else pending
 
 
-def preview(config, model, limit, topic, context, previous):
-    base, source, _, models = settings(config, model=model)
+def preview(config, args, limit, topic, context, previous):
+    base, source, _, models = settings(config, model=args.model)
     # Custom URLs can contain credentials in the user info, path or query.
     try:
         url = urlsplit(base)
@@ -82,6 +82,7 @@ def preview(config, model, limit, topic, context, previous):
     print(f"Destination ({source}): {url.scheme}://{host}{port}")
     print("Models: " + " · ".join(f"{name}={value or '(needs --model)'}" for name, value in models.items()))
     print(f"Up to {8 + 3 * limit} calls per sprint before retries ({limit} rounds max).")
+    print("Ballots: " + ("blind, rotating rival order" if args.blind_vote else "named, shared order"))
     print("Writers see the Stage, shared notes and any prior verdict. Later prompts depend on the replies.")
     print("\n--- Opening Narrator · system ---")
     print(prompts.system("N", "narrator_open"))
@@ -137,6 +138,7 @@ def main(argv=None):
     parser.add_argument("--context-dir", type=Path, help="folder of UTF-8 .md and .txt notes")
     parser.add_argument("--snapshot-dir", type=Path, help="back up the previous file before replacement")
     parser.add_argument("--max-rounds", type=int, help="hard stop, including the blind round (default 6)")
+    parser.add_argument("--blind-vote", action="store_true", help="mask authors and rotate the two rivals on each ballot")
     parser.add_argument("--out", type=Path, help="output path (default: a new gbu-<title-slug>.md)")
     offline = parser.add_mutually_exclusive_group()
     offline.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
@@ -193,11 +195,11 @@ def main(argv=None):
             if not (topic.strip() or context or previous):
                 parser.error("supply a topic, --brief-file, - for stdin, or readable context")
             if args.preview:
-                preview(config, args.model, limit, topic, context, previous)
+                preview(config, args, limit, topic, context, previous)
                 return 0
             try:
                 document = run(topic, ask, context=context, previous=previous, pending=pending,
-                               max_rounds=limit, seed=6 if args.dry_run else None)
+                               max_rounds=limit, seed=6 if args.dry_run else None, blind_vote=args.blind_vote)
             except (ValueError, OSError) as error:
                 if not persistent:
                     raise

@@ -102,9 +102,13 @@ def demo(role, task, system, user):
                 "U": "U1, U2, B2: Pilot a fixed-price upgrade PR for one repo. Give the team a green build so they can stop pinning the old version."}[role]
     if task == "vote":
         # Deliberately try a self-vote once to exercise the real correction path.
+        masked = "Choose exactly one of X or Y" in system
         if role == "G" and "Correction:" not in system:
             print("G→G (attempted self-vote)")
-            return '{"vote":"G"}'
+            return '{"vote":"Z"}' if masked else '{"vote":"G"}'
+        if masked:
+            # Identical first-choice votes illustrate the balanced rotation.
+            return '{"vote":"X"}'
         return json.dumps({"vote": {"G": "B", "B": "U", "U": "G"}[role]})
     if "Winner: Pitch U" in user and "U2" in user:
         return ("Keep every command free. Sell a green build. "

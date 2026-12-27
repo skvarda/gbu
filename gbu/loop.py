@@ -114,15 +114,45 @@ def unique_object(pairs):
     return dict(pairs)
 
 
-def ballot(raw, voter):
+def blind_keys(order):
+    """Each pitch appears first once and second once. Z is always the voter's own pitch."""
+    return {r: {"X": order[(i + 1) % 3], "Y": order[i - 1], "Z": r}
+            for i, r in enumerate(order)}
+
+
+def blind_slate(canvas, pitches, key):
+    """Replace generated signatures and citations while retaining the text and its sources."""
+    ids = {line.label: f"L{i}" for i, line in enumerate(canvas, 1)}
+
+    def render(label, line):
+        targets = ", ".join(ids[ref] for ref in line.refs)
+        sources = f" (from {targets})" if targets else ""
+        return f"{label}{sources}: {line.text}"
+
+    lines = [render(ids[line.label], line) for line in canvas]
+    options = [render(f"Pitch {alias}", pitches[owner]) for alias, owner in key.items()]
+    return "## The Standoff\n" + "\n".join(lines) + "\n\n" + "\n".join(options)
+
+
+def ballot(raw, voter, key=None):
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw, re.I | re.S)
     if fence:
         raw = fence[1]
     data = json.loads(raw, object_pairs_hook=unique_object)
+    choices = ["X", "Y"] if key else list(ROLES.replace(voter, ""))
     if (not isinstance(data, dict) or set(data) - {"vote", "flag"}
-            or data.get("vote") not in list(ROLES.replace(voter, ""))):
+            or data.get("vote") not in choices):
+        if key:
+            raise ValueError("Choose exactly one of X or Y with a single vote key.")
         raise ValueError("Choose exactly one other pitch with a single vote key.")
-    return data["vote"], data.get("flag")
+    choice, flag = data["vote"], data.get("flag")
+    if key:
+        choice = key[choice]
+        if isinstance(flag, dict):
+            if flag.get("pitch") not in ("X", "Y", "Z"):
+                raise ValueError("Use X, Y or Z for flag.pitch.")
+            flag["pitch"] = key[flag["pitch"]]
+    return choice, flag
 
 
 def concrete(flag, pitches, opening):
@@ -194,7 +224,8 @@ def decide(votes, pitches, opening, rng, seed, pending):
     return winner, record, f"{vote_trace}\n{outcome}", concerns
 
 
-def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None):
+def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None,
+        blind_vote=False):
     """ask(role, task, system, user) returns plain text. Optional search(query) is read-only."""
     if max_rounds < 1:
         raise ValueError("max_rounds must be positive")
@@ -205,7 +236,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     round_orders = []
 
     def request(role, task, user, parse, label="", order=ROLES):
-        system = prompts.system(role, task, label, order)
+        system = prompts.system(role, task, label, order, blind_vote=blind_vote)
         if task == "blind":
             user = re.sub(r"\bPASS\b", "pass", user)
         lookup = search and task in ("blind", "line")
@@ -264,9 +295,21 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     for role in order:
         pitches[role] = request(role, "pitch", board(), lambda raw: entry(raw, role, canvas))
         print(pitches[role])
-    slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
-    votes = {r: request(r, "vote", slate, lambda raw: ballot(raw, r), order="".join(order))
-             for r in ROLES}
+    keys = blind_keys(order) if blind_vote else {}
+    ballot_trace = ""
+    if keys:
+        mapping = ", ".join(f"{r}={''.join(keys[r].values())}" for r in ROLES)
+        ballot_trace = f"Blind ballots (X/Y/Z): {mapping}\n"
+        slates = {r: shared + "\n\n" + blind_slate(canvas, pitches, keys[r]) for r in ROLES}
+    else:
+        slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
+        slates = dict.fromkeys(ROLES, slate)
+
+    def vote(role):
+        return request(role, "vote", slates[role], lambda raw: ballot(raw, role, keys.get(role)),
+                       order="".join(order))
+
+    votes = {r: vote(r) for r in ROLES}
     winner, record, decision_trace, concerns = decide(votes, pitches, opening, rng, seed, pending)
     if winner:
         choice = pitches[winner]
@@ -292,7 +335,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
         receipt.extend(line.markdown() for line in lines)
     standoff_md = "\n\n".join(receipt)
     trace = (f"<!-- Run trace\nSeed: {seed}\nRounds: {', '.join(round_orders)}\n"
-             f"Final pitches: {''.join(order)}\n{decision_trace}\n-->")
+             f"Final pitches: {''.join(order)}\n{ballot_trace}{decision_trace}\n-->")
     return (f"# GBU: {title}\n\n## The Brief\n\n{brief_md}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
             f"---\n\n## The Standoff\n\n{standoff_md}\n\n{trace}\n")

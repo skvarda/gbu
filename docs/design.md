@@ -37,6 +37,22 @@ No pitch can receive its owner's vote. Three votes can therefore split only two 
 
 One owned pitch per voice makes self-voting unambiguous. There is no extra model call to extract options, score them or merge competing ideas.
 
+### Blind voting
+
+The optional `--blind-vote` borrows masked authorship from [LLM Council](https://github.com/karpathy/llm-council) and rotating labels from [Consensus Council](https://github.com/Krusherss/consensus-council). [Wang et al.](https://arxiv.org/abs/2305.17926) describe how presentation order can influence model evaluations. GBU balances the two eligible positions across three ballots. It makes no extra model calls.
+
+Read the shuffled pitch order as a circle. Each voter's next neighbor is X, the previous neighbor is Y, and the voter's own pitch is Z. For a shuffle of Good, Bad, Ugly the ballots look like this.
+
+| Voter | X | Y | Z (flag only) |
+| --- | --- | --- | --- |
+| Good | Bad | Ugly | Good |
+| Bad | Ugly | Good | Bad |
+| Ugly | Good | Bad | Ugly |
+
+Each voter gets the same ideas and supporting lines with neutral IDs. The CLI decodes votes and flag targets with that voter’s key before checking quotes and counting votes. The key stays fixed on retry. The run trace records the keys and decoded ballots. No extra random draw is needed.
+
+This balances exposure to the two positions. A model may still infer authorship from writing style or explicit names in the prose. The effect on live decision quality remains unmeasured.
+
 ## 5. Chance and human decisions
 
 A flag needs an exact excerpt from the pitch and either a specific hard-to-undo cost or the original fixed premise that the pitch would change. A nonrefundable payment can qualify. A general worry about adoption cannot. The engine checks the supplied evidence with simple rules. The voices can still miss a consequence.
