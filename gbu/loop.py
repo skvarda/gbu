@@ -35,14 +35,20 @@ class Line:
         if self.label in ROLES:
             return f"Pitch {speaker} (from {targets}): {self.text}"
         attribution = f" *(on {targets})*" if targets else ""
-        return f"**{speaker}**{attribution}: {self.text}"
+        text = prose(self.text, self.label, self.refs)
+        return f"**{speaker}**{attribution}: {text}"
 
 
-def prose(raw):
+def prose(raw, label=None, refs=()):
     signed_markdown = re.search(r"(?m)^\s*\*\*(?:Good|Bad|Ugly)\*\*(?: \*\(on [^)\n]+\)\*)?:", raw)
     raw = re.sub(r"(?<!\w)\*\*(.+?)\*\*", r"\1", raw).strip()
+    if label and label not in ROLES:
+        # Only an echo of the validated signature is redundant. Reject conflicting ones below.
+        targets = r"\s*,\s*".join(refs)
+        arrow = rf"\s*(?:→|->)\s*{targets}" if refs else ""
+        raw = re.sub(rf"^(?:{label}{arrow}\s*:\s*)+", "", raw)
     if (not raw or signed_markdown
-            or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*[:→])|<[/!?a-zA-Z]|"
+            or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*(?:[:→]|->))|<[/!?a-zA-Z]|"
                          r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw)):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
@@ -82,7 +88,7 @@ def entry(raw, label, canvas):
     refs = tuple(t.strip() for t in targets.split(",")) if targets else ()
     if (canvas and not refs) or set(refs) - {line.label for line in canvas}:
         raise ValueError("Cite existing line labels before the colon.")
-    text = prose(text.strip())
+    text = prose(text.strip(), label, refs)
     if not text.isprintable():
         raise ValueError("Use one line of printable text without tabs or line breaks.")
     if len(text) > MAX_CHARS:

@@ -309,6 +309,21 @@ def test_validated_same_round_and_multi_digit_citations_render_in_order():
     assert line.markdown() == "**Bad** *(on Good R4, Ugly R12)*: Combine them."
 
 
+def test_standoff_uses_one_signature_and_keeps_prose_intact():
+    bad = entry("B1: B1: Cut the catalog.", "B1", ())
+    ugly = entry("U1: Ask the caretaker.", "U1", ())
+    assert bad.markdown() == "**Bad**: Cut the catalog."
+    assert Line("B1", (), str(bad)).markdown() == bad.markdown()
+    text = "Check B1: is the caretaker available?"
+    reply = entry(f"G2 → B1, U1: G2 -> B1,U1: {text}", "G2", (bad, ugly))
+    assert str(reply) == f"G2 → B1, U1: {text}"
+    assert reply.markdown() == f"**Good** *(on Bad R1, Ugly R1)*: {text}"
+    assert Line("G2", reply.refs, str(reply)).markdown() == reply.markdown()
+    for prefix in ("U2 → B1, U1:", "G2 -> U1:", "B1:"):
+        with pytest.raises(ValueError):
+            entry(f"G2 → B1, U1: {prefix} {text}", "G2", (bad, ugly))
+
+
 @pytest.mark.parametrize("size", [670, 1000])
 def test_entry_limit_counts_only_prose(size):
     text = "x" * (size - 1) + "."

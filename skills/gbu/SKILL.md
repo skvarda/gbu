@@ -89,7 +89,9 @@ Check one ballot each from G, B and U. Tally by owner and log the votes and coun
 
 Give the Narrator only `The Stage`, the winning pitch and its cited lines. Write a short, committed paragraph with no invention, override or blending. Never start the verdict with a `Pitch X (from ...):` prefix. If a tie has a valid flag, give the Narrator `The Stage` and the tied pitches instead and ask only the unresolved question; put the flag and alternatives under `Your Call`. For an unflagged simulated tie, give the Narrator the simulated choice, label the verdict as simulated, and put that choice and both alternatives under `Drawn by Lot (1–1–1)`; use `None` for `Your Call`. Reserve `Your Call` strictly for ties with a valid flag.
 
-Fill `On the Record` from the validated result. Render each pitch with full voice names and cited rounds, as in `Pitch Bad (from Good R1, Ugly R2): …`. Use `None` for unused entries. Group signed lines in `The Standoff` by round, keep speaking order within each round and separate entries with a blank line. Render each speaker by name and list the cited voices and rounds after `on`, as shown below.
+Fill `On the Record` from the validated result. Render each pitch with full voice names and cited rounds, as in `Pitch Bad (from Good R1, Ugly R2): …`. Use `None` for unused entries.
+
+Group signed lines in `The Standoff` by round, keep speaking order within each round and separate entries with a blank line. Replace the internal signature with the speaker's name and any cited voices and rounds. Strip the entire leading shorthand, including its colon, before inserting the prose. Render `B1: Cut the catalog.` as `**Bad**: Cut the catalog.` and `G2 → B1, U1: Keep the drill.` as `**Good** *(on Bad R1, Ugly R1)*: Keep the drill.` Check that no entry has two signatures. Preserve references inside the prose.
 
 Copy the original user prompt verbatim into `The Brief`, including its line breaks. Use a code fence long enough to keep any Markdown in the prompt literal. On resume, use the previous decision and relevant Standoff lines as context and keep this section for the original prompt.
 
