@@ -4,6 +4,7 @@ import random
 import re
 import secrets
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -225,8 +226,11 @@ def decide(votes, pitches, opening, rng, seed, pending):
 
 
 def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None,
-        blind_vote=False):
-    """ask(role, task, system, user) returns plain text. Optional search(query) is read-only."""
+        blind_vote=False, parallel=False):
+    """ask(role, task, system, user) returns text. Read-only search(query) is optional.
+
+    With parallel=True both callbacks must support concurrent use.
+    """
     if max_rounds < 1:
         raise ValueError("max_rounds must be positive")
     if seed is None:
@@ -234,6 +238,13 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     rng = random.Random(seed)
     print(f"Shuffle and tiebreak seed={seed}")
     round_orders = []
+
+    def collect(roles, call):
+        """Join one independent phase in the planned order, regardless of completion order."""
+        if not parallel:
+            return {role: call(role) for role in roles}
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            return dict(zip(roles, workers.map(call, roles)))
 
     def request(role, task, user, parse, label="", order=ROLES):
         system = prompts.system(role, task, label, order, blind_vote=blind_vote)
@@ -270,31 +281,40 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     def board():
         return shared + "\n\n## The Standoff\n" + "\n".join(map(str, canvas))
 
+    def blind(role):
+        label = f"{role}1"
+        return request(role, "blind", shared, lambda raw: entry(raw, label, ()), label)
+
     for number in range(1, max_rounds + 1):
         order = list(ROLES)
         rng.shuffle(order)
         round_orders.append("".join(order))
         print(f"Round {number}{' (blind)' if number == 1 else ''}: " + " → ".join(order))
+        if number == 1:
+            canvas = tuple(collect(order, blind).values())
+            print(*canvas, sep="\n")
+            continue
+        # Replies depend on earlier turns in this same round.
         before = len(canvas)
         for role in order:
             label = f"{role}{number}"
-            blind = number == 1
-            visible = () if blind else canvas
-            line = request(role, "blind" if blind else "line", shared if blind else board(),
-                           lambda raw: entry(raw, label, visible), label)
+            line = request(role, "line", board(), lambda raw: entry(raw, label, canvas), label)
             print(line or f"{role} {PASS}")
             if line:
                 canvas += (line,)
         if len(canvas) == before:
             break
 
-    pitches = {}
+    final_board = board()
+
+    def pitch(role):
+        return request(role, "pitch", final_board, lambda raw: entry(raw, role, canvas))
+
     order = list(ROLES)
     rng.shuffle(order)
     print("Final pitches: " + " → ".join(order))
-    for role in order:
-        pitches[role] = request(role, "pitch", board(), lambda raw: entry(raw, role, canvas))
-        print(pitches[role])
+    pitches = collect(order, pitch)
+    print(*pitches.values(), sep="\n")
     keys = blind_keys(order) if blind_vote else {}
     ballot_trace = ""
     if keys:
@@ -302,14 +322,14 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
         ballot_trace = f"Blind ballots (X/Y/Z): {mapping}\n"
         slates = {r: shared + "\n\n" + blind_slate(canvas, pitches, keys[r]) for r in ROLES}
     else:
-        slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
+        slate = final_board + "\n\n" + "\n".join(map(str, pitches.values()))
         slates = dict.fromkeys(ROLES, slate)
 
     def vote(role):
         return request(role, "vote", slates[role], lambda raw: ballot(raw, role, keys.get(role)),
                        order="".join(order))
 
-    votes = {r: vote(r) for r in ROLES}
+    votes = collect(ROLES, vote)
     winner, record, decision_trace, concerns = decide(votes, pitches, opening, rng, seed, pending)
     if winner:
         choice = pitches[winner]

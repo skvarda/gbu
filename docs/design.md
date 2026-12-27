@@ -22,6 +22,8 @@ The opening Narrator writes a neutral Stage in three lines covering what is fixe
 
 Shuffle every round. After the opening, each turn sees all earlier signed entries, including earlier turns that round. The saved Standoff groups speakers by round. A reply like `**Ugly** *(on Bad R2, Good R1)*: …` credits both sources. The engine validates citations using internal IDs and stores immutable lines.
 
+The optional `--parallel` flag overlaps independent calls within the blind opening, final pitches and ballots. Collect a complete group in its planned order before proceeding. Arrival order never changes the shuffle, tally or die roll. The Narrator and all replies after the opening stay sequential. If a request fails, others in its group may already have been sent. A failed sprint leaves the previous file intact.
+
 Use 1–3 concise sentences, up to 1000 characters of prose. From round two onward, ask each voice to challenge a rival’s strongest idea and make a concrete change. The CLI rejects a verbatim repeat, ignoring case. Judging whether a change matters stays with the writers. Only `PASS: no new line` skips a turn. Three passes in one round end the debate. The default limit of six total rounds bounds the work even if no one passes.
 
 ## 4. Three pitches and three votes

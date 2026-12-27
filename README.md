@@ -136,6 +136,16 @@ Here each scripted voter picks X after Good’s rejected self-vote. Every pitch 
 
 Add `--blind-vote` to any live command, or ask the skill for a “blind vote.” Only the voting step masks author labels and replaces citations with neutral line numbers. The prose can still give an author away. The saved decision keeps real names and sources. See [how the rotation works](docs/design.md#blind-voting).
 
+### Run independent calls in parallel
+
+If your endpoint can handle three requests at once, add `--parallel`. The three openings run together, as do the three pitches and then the three votes. Each group finishes before the next stage starts. Debate replies still run one at a time so a writer can respond to the previous turn.
+
+```sh
+gbu --parallel --blind-vote --max-rounds 2 "How can we keep the CLI free?"
+```
+
+A two-round run still makes 14 calls before retries. A server that queues requests may see little speedup. The default stays sequential for local models and rate-limited providers.
+
 ### Choose a model
 
 Run locally with Ollama, LM Studio, vLLM or llama.cpp, or use OpenAI, OpenRouter, Groq or Together. Choose one command below and use a model ID your server offers.

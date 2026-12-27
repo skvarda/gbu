@@ -83,6 +83,8 @@ def preview(config, args, limit, topic, context, previous):
     print("Models: " + " · ".join(f"{name}={value or '(needs --model)'}" for name, value in models.items()))
     print(f"Up to {8 + 3 * limit} calls per sprint before retries ({limit} rounds max).")
     print("Ballots: " + ("blind, rotating rival order" if args.blind_vote else "named, shared order"))
+    if args.parallel:
+        print("Up to 3 concurrent requests for blind openings, pitches and votes. Replies stay sequential.")
     print("Writers see the Stage, shared notes and any prior verdict. Later prompts depend on the replies.")
     print("\n--- Opening Narrator · system ---")
     print(prompts.system("N", "narrator_open"))
@@ -139,6 +141,7 @@ def main(argv=None):
     parser.add_argument("--snapshot-dir", type=Path, help="back up the previous file before replacement")
     parser.add_argument("--max-rounds", type=int, help="hard stop, including the blind round (default 6)")
     parser.add_argument("--blind-vote", action="store_true", help="mask authors and rotate the two rivals on each ballot")
+    parser.add_argument("--parallel", action="store_true", help="run independent openings, pitches and votes three at a time")
     parser.add_argument("--out", type=Path, help="output path (default: a new gbu-<title-slug>.md)")
     offline = parser.add_mutually_exclusive_group()
     offline.add_argument("--dry-run", action="store_true", help="run the scripted offline demo with a fixed seed")
@@ -199,7 +202,8 @@ def main(argv=None):
                 return 0
             try:
                 document = run(topic, ask, context=context, previous=previous, pending=pending,
-                               max_rounds=limit, seed=6 if args.dry_run else None, blind_vote=args.blind_vote)
+                               max_rounds=limit, seed=6 if args.dry_run else None,
+                               blind_vote=args.blind_vote, parallel=args.parallel)
             except (ValueError, OSError) as error:
                 if not persistent:
                     raise

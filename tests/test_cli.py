@@ -3,6 +3,7 @@ import json
 import socket
 import urllib.request
 from pathlib import Path
+from threading import Barrier, current_thread
 
 import pytest
 
@@ -61,6 +62,45 @@ def test_skill_matches_cli_voice_and_turn_instructions():
     assert prompts.VOTE.splitlines()[1] in skill
     assert "Never start the verdict with a `Pitch X (from ...):` prefix." in skill
     assert "Never start the verdict with a Pitch X (from ...): prefix." in prompts.NARRATOR_CLOSE
+
+
+@pytest.mark.parametrize("blind_vote", [False, True])
+def test_parallel_only_overlaps_independent_phases(blind_vote):
+    caller = current_thread()
+    gates = {task: Barrier(3, timeout=5) for task in ("blind", "pitch", "vote")}
+
+    def ask(role, task, system, user):
+        if task in gates:
+            if "Correction:" not in system:
+                gates[task].wait()
+        else:
+            assert current_thread() is caller
+        if task == "vote" and blind_vote:
+            assert "L5 (from L2, L3): A red check" in user
+            assert "(from L3, L5, L6): Pilot a fixed-price" in user
+        return demo(role, task, system, user)
+
+    sequential = run(TOPIC, demo, seed=6, blind_vote=blind_vote)
+    assert run(TOPIC, ask, seed=6, blind_vote=blind_vote, parallel=True) == sequential
+
+
+def test_parallel_blind_vote_failure_leaves_the_previous_file(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "decision.md"
+    out.write_text("Keep this.")
+
+    def ask(role, task, system, user):
+        if task == "vote" and role == "G":
+            return '{"vote":"Z"}'
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    args = [TOPIC, "--blind-vote", "--parallel", "--out", str(out)]
+    assert cli.main([*args, "--preview"]) == 0
+    preview = capsys.readouterr().out
+    assert "3 concurrent requests" in preview and "rotating rival order" in preview
+    assert cli.main(args) == 1
+    assert "G vote: Choose exactly one of X or Y" in capsys.readouterr().err
+    assert out.read_text() == "Keep this."
 
 
 def test_multiline_brief_is_verbatim_and_carry_ignores_its_headings(tmp_path, monkeypatch, capsys):
