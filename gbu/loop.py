@@ -4,6 +4,7 @@ import random
 import re
 import secrets
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -35,15 +36,22 @@ class Line:
         if self.label in ROLES:
             return f"Pitch {speaker} (from {targets}): {self.text}"
         attribution = f" *(on {targets})*" if targets else ""
-        return f"**{speaker}**{attribution}: {self.text}"
+        text = prose(self.text, self.label, self.refs)
+        return f"**{speaker}**{attribution}: {text}"
 
 
-def prose(raw):
+def prose(raw, label=None, refs=()):
     signed_markdown = re.search(r"(?m)^\s*\*\*(?:Good|Bad|Ugly)\*\*(?: \*\(on [^)\n]+\)\*)?:", raw)
     raw = re.sub(r"(?<!\w)\*\*(.+?)\*\*", r"\1", raw).strip()
+    if label and label not in ROLES:
+        # Only an echo of the validated signature is redundant. Reject conflicting ones below.
+        targets = r"\s*,\s*".join(refs)
+        arrow = rf"\s*(?:→|->)\s*{targets}" if refs else ""
+        raw = re.sub(rf"^(?:{label}{arrow}\s*:\s*)+", "", raw)
     if (not raw or signed_markdown
-            or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*[:→])|<[/!?a-zA-Z]|"
-                         r"(?:Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):", raw)):
+            or re.search(r"(?m)^\s*(?:#|---|```|[GBU]\d+\s*(?:[:→]|->))|<[/!?a-zA-Z]|"
+                         r"(?:Winner \(2–1\)|Outvoted \(2–1\)|Drawn by Lot \(1–1–1\)|Your Call):|"
+                         r"^\s*(?:-\s*)?(?:Votes|Before acting):", raw)):
         raise ValueError("Use plain prose without headings, markup or extra signatures.")
     return raw
 
@@ -82,7 +90,7 @@ def entry(raw, label, canvas):
     refs = tuple(t.strip() for t in targets.split(",")) if targets else ()
     if (canvas and not refs) or set(refs) - {line.label for line in canvas}:
         raise ValueError("Cite existing line labels before the colon.")
-    text = prose(text.strip())
+    text = prose(text.strip(), label, refs)
     if not text.isprintable():
         raise ValueError("Use one line of printable text without tabs or line breaks.")
     if len(text) > MAX_CHARS:
@@ -91,6 +99,8 @@ def entry(raw, label, canvas):
         raise ValueError("You cannot pass here. Write a substantive idea.")
     if re.match(r"(?i)(great point|i agree|absolutely|good point)\b", text):
         raise ValueError("Remove the polite filler. Start with the idea.")
+    if not pitch and canvas and any(text.casefold() == line.text.casefold() for line in canvas):
+        raise ValueError(f"That repeats an existing line. Make a concrete change or return exactly {PASS}")
     limit = 2 if pitch else 3
     counted = re.sub(r"\b(?:e\.g|i\.e|vs)\.", "", text, flags=re.I)
     sentences = len(re.split(r"[.!?]+\s+", counted))
@@ -105,19 +115,49 @@ def unique_object(pairs):
     return dict(pairs)
 
 
-def ballot(raw, voter):
+def blind_keys(order):
+    """Each pitch appears first once and second once. Z is always the voter's own pitch."""
+    return {r: {"X": order[(i + 1) % 3], "Y": order[i - 1], "Z": r}
+            for i, r in enumerate(order)}
+
+
+def blind_slate(canvas, pitches, key):
+    """Replace generated signatures and citations while retaining the text and its sources."""
+    ids = {line.label: f"L{i}" for i, line in enumerate(canvas, 1)}
+
+    def render(label, line):
+        targets = ", ".join(ids[ref] for ref in line.refs)
+        sources = f" (from {targets})" if targets else ""
+        return f"{label}{sources}: {line.text}"
+
+    lines = [render(ids[line.label], line) for line in canvas]
+    options = [render(f"Pitch {alias}", pitches[owner]) for alias, owner in key.items()]
+    return "## The Standoff\n" + "\n".join(lines) + "\n\n" + "\n".join(options)
+
+
+def ballot(raw, voter, key=None):
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw, re.I | re.S)
     if fence:
         raw = fence[1]
     data = json.loads(raw, object_pairs_hook=unique_object)
+    choices = ["X", "Y"] if key else list(ROLES.replace(voter, ""))
     if (not isinstance(data, dict) or set(data) - {"vote", "flag"}
-            or data.get("vote") not in list(ROLES.replace(voter, ""))):
+            or data.get("vote") not in choices):
+        if key:
+            raise ValueError("Choose exactly one of X or Y with a single vote key.")
         raise ValueError("Choose exactly one other pitch with a single vote key.")
-    return data["vote"], data.get("flag")
+    choice, flag = data["vote"], data.get("flag")
+    if key:
+        choice = key[choice]
+        if isinstance(flag, dict):
+            if flag.get("pitch") not in ("X", "Y", "Z"):
+                raise ValueError("Use X, Y or Z for flag.pitch.")
+            flag["pitch"] = key[flag["pitch"]]
+    return choice, flag
 
 
 def concrete(flag, pitches, opening):
-    """Require a cited action and a specific consequence, or a quoted change of problem."""
+    """Return the affected owner and a grounded concern, or None for an unsupported flag."""
     if not isinstance(flag, dict) or not all(isinstance(x, str) and x.isprintable() for x in flag.values()):
         return None
     target, quote = flag.get("pitch"), flag.get("quote", "")
@@ -126,7 +166,7 @@ def concrete(flag, pitches, opening):
     premise = flag.get("premise", "")
     fixed = opening.splitlines()[0].partition(":")[2].strip().rstrip(".")
     if fixed and premise.rstrip(".").casefold() == fixed.casefold() and quote.lower() not in fixed.lower():
-        return f"{target} changes “{fixed}” to “{quote}”"
+        return target, f"changes “{fixed}” to “{quote}”"
     cost = flag.get("cost", "")
     if len(cost) > 240 or re.search(r"[<>*]", cost):
         return None
@@ -136,26 +176,33 @@ def concrete(flag, pitches, opening):
     commitment = re.search(r"\b(?:migrates? prod(?:uction)? data|"
                            r"locks? in (?:a |the )?vendor for (?:a|one|\d+) (?:month|year)s?)\b", cost, re.I)
     if amount or commitment or (action and len(cost.split()) >= 3):
-        return f"{target} — “{quote}” — {cost}"
+        return target, f"— “{quote}” — {cost}"
     return None
 
 
 def decide(votes, pitches, opening, rng, seed, pending):
     tally = Counter(choice for choice, _ in votes.values())
     ballots = ", ".join(f"{r}→{v}" for r, (v, _) in votes.items())
+    support = " · ".join(f"{VOICE_NAMES[r]} backed {VOICE_NAMES[v]}" for r, (v, _) in votes.items())
     counts = " ".join(f"{r}={tally[r]}" for r in ROLES)
     vote_trace = f"Votes: {ballots} | {counts}"
     print(vote_trace)
+    flags = [concrete(f, pitches, opening) for _, f in votes.values()]
+    concerns = list(dict.fromkeys(filter(None, flags)))
+    majority = ""
     dissent = chance = "None"
     roll = None
     if len(tally) == 2:
         winner, minority = (r for r, _ in tally.most_common())
+        majority = f"- **Winner (2–1):** {pitches[winner].markdown()}\n"
+        for owner, detail in concerns:
+            if owner == winner:
+                majority += f"- **Before acting:** {VOICE_NAMES[owner]} {detail}\n"
         dissent = pitches[minority].markdown()
     else:
-        flags = [concrete(f, pitches, opening) for _, f in votes.values()]
-        reasons = list(dict.fromkeys(filter(None, flags)))
-        if reasons:
+        if concerns:
             winner = None
+            reasons = [f"{owner} {detail}" for owner, detail in concerns]
             issue = " · ".join(reasons + [pitches[r].markdown() for r in ROLES])
             legacy_issue = " · ".join(reasons + [str(pitches[r]) for r in ROLES])
             if issue not in pending and legacy_issue not in pending:
@@ -163,21 +210,27 @@ def decide(votes, pitches, opening, rng, seed, pending):
         else:
             roll = rng.randint(1, 3)
             winner = ROLES[roll - 1]
-            lost = " · ".join(pitches[r].markdown() for r in ROLES if r != winner)
-            chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U). Won: {pitches[winner].markdown()} "
-                      f"Overruled: {lost}")
-    record = (f"- **Outvoted (2–1):** {dissent}\n"
+            lost = "".join(f"\n  - Overruled: {pitches[r].markdown()}" for r in ROLES if r != winner)
+            chance = (f"seed={seed}, d3={roll} (1=G, 2=B, 3=U)."
+                      f"\n  - Won: {pitches[winner].markdown()}{lost}")
+    record = (f"- **Votes:** {support}\n"
+              f"{majority}"
+              f"- **Outvoted (2–1):** {dissent}\n"
               f"- **Drawn by Lot (1–1–1):** {chance}\n"
               f"{HUMAN}{pending or 'None'}")
     outcome = f"Winner: {winner}" if winner else "No winner"
     print(outcome, record, sep="\n")
     if roll is not None:
         outcome += f" (d3={roll}, 1=G, 2=B, 3=U)"
-    return winner, record, f"{vote_trace}\n{outcome}"
+    return winner, record, f"{vote_trace}\n{outcome}", concerns
 
 
-def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None):
-    """ask(role, task, system, user) returns plain text. Optional search(query) is read-only."""
+def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=None, search=None,
+        blind_vote=False, parallel=False):
+    """ask(role, task, system, user) returns text. Read-only search(query) is optional.
+
+    With parallel=True both callbacks must support concurrent use.
+    """
     if max_rounds < 1:
         raise ValueError("max_rounds must be positive")
     if seed is None:
@@ -185,10 +238,16 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     rng = random.Random(seed)
     print(f"Shuffle and tiebreak seed={seed}")
     round_orders = []
-    notes = f"\n\nRead-only context:\n{context}" if context else ""
+
+    def collect(roles, call):
+        """Join one independent phase in the planned order, regardless of completion order."""
+        if not parallel:
+            return {role: call(role) for role in roles}
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            return dict(zip(roles, workers.map(call, roles)))
 
     def request(role, task, user, parse, label="", order=ROLES):
-        system = prompts.system(role, task, label, order)
+        system = prompts.system(role, task, label, order, blind_vote=blind_vote)
         if task == "blind":
             user = re.sub(r"\bPASS\b", "pass", user)
         lookup = search and task in ("blind", "line")
@@ -212,8 +271,8 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
                 print(f"{role} {task}: retrying once. {error}")
                 system += f"\nCorrection: {error}"
 
-    opening = request("N", "narrator_open", topic + notes + "\n\n" + previous, stage)
-    shared = f"## The Stage\n{opening}{notes}"
+    opening = request("N", "narrator_open", prompts.opening_message(topic, context, previous), stage)
+    shared = f"## The Stage\n{opening}{prompts.notes(context)}"
     if previous:
         # Preserve the concept without importing earlier votes or stale Standoff labels.
         shared += "\n\n" + previous.partition("\n### On the Record")[0].strip()
@@ -222,39 +281,62 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
     def board():
         return shared + "\n\n## The Standoff\n" + "\n".join(map(str, canvas))
 
+    def blind(role):
+        label = f"{role}1"
+        return request(role, "blind", shared, lambda raw: entry(raw, label, ()), label)
+
     for number in range(1, max_rounds + 1):
         order = list(ROLES)
         rng.shuffle(order)
         round_orders.append("".join(order))
         print(f"Round {number}{' (blind)' if number == 1 else ''}: " + " → ".join(order))
+        if number == 1:
+            canvas = tuple(collect(order, blind).values())
+            print(*canvas, sep="\n")
+            continue
+        # Replies depend on earlier turns in this same round.
         before = len(canvas)
         for role in order:
             label = f"{role}{number}"
-            blind = number == 1
-            visible = () if blind else canvas
-            line = request(role, "blind" if blind else "line", shared if blind else board(),
-                           lambda raw: entry(raw, label, visible), label)
+            line = request(role, "line", board(), lambda raw: entry(raw, label, canvas), label)
             print(line or f"{role} {PASS}")
             if line:
                 canvas += (line,)
         if len(canvas) == before:
             break
 
-    pitches = {}
+    final_board = board()
+
+    def pitch(role):
+        return request(role, "pitch", final_board, lambda raw: entry(raw, role, canvas))
+
     order = list(ROLES)
     rng.shuffle(order)
     print("Final pitches: " + " → ".join(order))
-    for role in order:
-        pitches[role] = request(role, "pitch", board(), lambda raw: entry(raw, role, canvas))
-        print(pitches[role])
-    slate = board() + "\n\n" + "\n".join(map(str, pitches.values()))
-    votes = {r: request(r, "vote", slate, lambda raw: ballot(raw, r), order="".join(order))
-             for r in ROLES}
-    winner, record, decision_trace = decide(votes, pitches, opening, rng, seed, pending)
-    thread = "No winner. Decision reserved for the human.\n" + "\n".join(map(str, pitches.values()))
+    pitches = collect(order, pitch)
+    print(*pitches.values(), sep="\n")
+    keys = blind_keys(order) if blind_vote else {}
+    ballot_trace = ""
+    if keys:
+        mapping = ", ".join(f"{r}={''.join(keys[r].values())}" for r in ROLES)
+        ballot_trace = f"Blind ballots (X/Y/Z): {mapping}\n"
+        slates = {r: shared + "\n\n" + blind_slate(canvas, pitches, keys[r]) for r in ROLES}
+    else:
+        slate = final_board + "\n\n" + "\n".join(map(str, pitches.values()))
+        slates = dict.fromkeys(ROLES, slate)
+
+    def vote(role):
+        return request(role, "vote", slates[role], lambda raw: ballot(raw, role, keys.get(role)),
+                       order="".join(order))
+
+    votes = collect(ROLES, vote)
+    winner, record, decision_trace, concerns = decide(votes, pitches, opening, rng, seed, pending)
     if winner:
         choice = pitches[winner]
         thread = f"Winner: {choice}\n" + "\n".join(str(x) for x in canvas if x.label in choice.refs)
+    else:
+        thread = "No winner. Decision reserved for the human.\n" + "\n".join(map(str, pitches.values()))
+        thread += "\nCurrent flags:\n" + "\n".join(f"{owner} {detail}" for owner, detail in concerns)
     artifact = request("N", "narrator_close", f"## The Stage\n{opening}\n\n{thread}",
                        lambda raw: closing(raw, winner))
     title = (topic.strip() or opening.removeprefix("Fixed:").strip()).splitlines()[0][:72].rstrip()
@@ -273,7 +355,7 @@ def run(topic, ask, *, context="", previous="", pending="", max_rounds=6, seed=N
         receipt.extend(line.markdown() for line in lines)
     standoff_md = "\n\n".join(receipt)
     trace = (f"<!-- Run trace\nSeed: {seed}\nRounds: {', '.join(round_orders)}\n"
-             f"Final pitches: {''.join(order)}\n{decision_trace}\n-->")
+             f"Final pitches: {''.join(order)}\n{ballot_trace}{decision_trace}\n-->")
     return (f"# GBU: {title}\n\n## The Brief\n\n{brief_md}\n\n## The Stage\n{stage_md}\n\n"
             f"## The Verdict\n{artifact}\n\n### On the Record\n{record}\n\n"
             f"---\n\n## The Standoff\n\n{standoff_md}\n\n{trace}\n")

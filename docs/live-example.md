@@ -1,4 +1,4 @@
-> **Live local example** · Generated in a local Ollama run with `qwen4`. The transcript uses the current citation format.
+> **Live local example** · Generated in a local Ollama run with `qwen4` before GBU displayed individual votes and the winning pitch in the decision record.
 
 # GBU: Make a library useful after hours
 

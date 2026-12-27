@@ -20,8 +20,12 @@ Stakes: Both maintainers work weekends. One is ready to quit.
 Keep every command free. Sell a green build. Pilot it with one team. For a flat fee, upgrade one repo and deliver a pull request that passes their CI.
 
 ### On the Record
+- **Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good
 - **Outvoted (2–1):** None
-- **Drawn by Lot (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U). Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2): Pilot a fixed-price upgrade PR for one repo. Overruled: Pitch Good (from Good R1, Good R2): Sell nightly checks across every repo. · Pitch Bad (from Bad R1, Bad R2): Offer a flat-rate, one-hour upgrade clinic.
+- **Drawn by Lot (1–1–1):** seed=6, d3=3 (1=G, 2=B, 3=U).
+  - Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2): Pilot a fixed-price upgrade PR for one repo. Give the team a green build so they can stop pinning the old version.
+  - Overruled: Pitch Good (from Good R1, Good R2): Sell nightly checks across all 500 repos. Catch breakage before release without selling another weekend.
+  - Overruled: Pitch Bad (from Bad R1, Bad R2): Offer a one-hour upgrade clinic for a flat fee. One maintainer and one repo are enough to start.
 - **Your Call:** None
 
 ---

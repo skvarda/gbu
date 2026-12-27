@@ -21,30 +21,39 @@ ROLES = {"N": ("narrator", 0.2), "G": ("good", 0.9), "B": ("bad", 0.55), "U": ("
 TOPIC = "How do we fund a popular open-source CLI without ruining it?"
 
 
-def client(config, *, model=None):
+def settings(config, *, model=None):
+    """Resolve the destination and role models without reading credentials."""
     provider = config.get("provider", "ollama")
     if provider not in PROVIDERS:
         raise ValueError("Unknown provider. Choose " + ", ".join(PROVIDERS))
     base, key_name = PROVIDERS[provider]
-    explicit = os.getenv("OPENAI_BASE_URL") or config.get("base_url")
-    if explicit:
-        base, key_name = explicit, "OPENAI_API_KEY"
+    source = provider
+    if override := os.getenv("OPENAI_BASE_URL"):
+        base, key_name, source = override, "OPENAI_API_KEY", "OPENAI_BASE_URL"
+    elif config.get("base_url"):
+        base, key_name, source = config["base_url"], "OPENAI_API_KEY", "TOML base_url"
     if not base.startswith(("http://", "https://")):
         raise ValueError("base_url must use HTTP or HTTPS")
-    key = (os.getenv(key_name) if key_name else None) or config.get("api_key")
-    if key_name and not explicit and not key:
-        raise ValueError(f"Set {key_name} for {provider}")
     default = model or os.getenv("OPENAI_MODEL") or config.get("model")
-    if not default and (explicit or provider == "ollama"):
+    if not default and (source != provider or provider == "ollama"):
         default = "qwen2.5:7b"
-    models = config.get("models", {})
-    if not default and not all(models.get(name) for name, _ in ROLES.values()):
-        raise ValueError(f"Choose a model served by {provider} with --model")
+    overrides = config.get("models", {})
+    models = {name: overrides.get(name) or default for name, _ in ROLES.values()}
+    return base, source, key_name, models
+
+
+def client(config, *, model=None):
+    base, source, key_name, models = settings(config, model=model)
+    key = (os.getenv(key_name) if key_name else None) or config.get("api_key")
+    if key_name and source in PROVIDERS and not key:
+        raise ValueError(f"Set {key_name} for {source}")
+    if not all(models.values()):
+        raise ValueError(f"Choose a model served by {source} with --model")
 
     def ask(role, task, system, user):
         name, temperature = ROLES[role]
         body = {
-            "model": models.get(name) or default,
+            "model": models[name],
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
         if not config.get("omit_temperature"):
@@ -88,14 +97,18 @@ def demo(role, task, system, user):
             return {"G": "G1: Preview the next release across every repo.",
                     "B": "B1: Sell an hour with a maintainer.",
                     "U": "U1: Help teams get off pinned versions."}[role]
-        return {"G": "G1, G2: Sell nightly checks across every repo.",
-                "B": "B1, B2: Offer a flat-rate, one-hour upgrade clinic.",
-                "U": "U1, U2, B2: Pilot a fixed-price upgrade PR for one repo."}[role]
+        return {"G": "G1, G2: Sell nightly checks across all 500 repos. Catch breakage before release without selling another weekend.",
+                "B": "B1, B2: Offer a one-hour upgrade clinic for a flat fee. One maintainer and one repo are enough to start.",
+                "U": "U1, U2, B2: Pilot a fixed-price upgrade PR for one repo. Give the team a green build so they can stop pinning the old version."}[role]
     if task == "vote":
         # Deliberately try a self-vote once to exercise the real correction path.
+        masked = "Choose exactly one of X or Y" in system
         if role == "G" and "Correction:" not in system:
             print("G→G (attempted self-vote)")
-            return '{"vote":"G"}'
+            return '{"vote":"Z"}' if masked else '{"vote":"G"}'
+        if masked:
+            # Identical first-choice votes illustrate the balanced rotation.
+            return '{"vote":"X"}'
         return json.dumps({"vote": {"G": "B", "B": "U", "U": "G"}[role]})
     if "Winner: Pitch U" in user and "U2" in user:
         return ("Keep every command free. Sell a green build. "

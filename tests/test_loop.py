@@ -1,10 +1,11 @@
 import json
 import random
 from dataclasses import FrozenInstanceError
+from itertools import permutations, product
 
 import pytest
 
-from gbu.loop import Line, ballot, closing, concrete, entry, run
+from gbu.loop import Line, ballot, blind_keys, closing, concrete, entry, run
 
 STAGE = "Fixed: Help neighbors share tools.\nOpen: How to lend them.\nStakes: Lost tools."
 OPEN = {"G": "Share a drill.", "B": "Cut the catalog.", "U": "Ask the caretaker."}
@@ -60,6 +61,7 @@ def test_blind_opening_and_unanimous_stop():
     assert len(room.prompts("line")) == 3
     for _, system, _ in room.prompts("line"):
         assert "Make one concrete change." in system
+        assert "Test a rival's strongest idea." in system
         assert "Cite only the line labels needed for that change" in system
         assert "Do not copy or lightly restate" in system
     assert "PASS" not in doc
@@ -67,6 +69,7 @@ def test_blind_opening_and_unanimous_stop():
     assert sorted(r for r, _, _ in room.prompts("pitch")) == list("BGU")
     for _, system, _ in room.prompts("pitch"):
         assert "Commit to one concrete proposal." in system
+        assert "address the strongest objection" in system
         assert "Cite only the line labels needed for it." in system
         assert "Make one concrete change" not in system
         assert "Do not copy or lightly restate" not in system
@@ -140,6 +143,24 @@ def test_immutable_lines_and_no_forged_entries():
         run("Tools", ask)
 
 
+def test_repeated_turn_gets_one_chance_to_change_or_pass():
+    room = Room()
+
+    def ask(role, task, system, user):
+        answer = room(role, task, system, user)
+        if task == "line" and role == "B" and "Correction:" not in system:
+            return "B2 → G1: SHARE A DRILL."
+        return answer
+
+    doc = run("Tools", ask)
+    first, retry = [s for r, s, _ in room.prompts("line") if r == "B"]
+    assert "repeats an existing line" in retry.removeprefix(first)
+    assert "### Round 2" not in doc and "SHARE A DRILL" not in doc
+    # An independent opening or a pitch may legitimately agree with an existing idea.
+    opening = entry("G1: Share a drill.", "G1", ())
+    assert entry("G1: Share a drill.", "B", (opening,)).text == opening.text
+
+
 @pytest.mark.parametrize("step,reply", [
     ("narrator_open", "Fixed: Share tools.\nSuggest: Sell tools.\nDo it now."),
     ("narrator_open", "Fixed: Share tools.\n" + STAGE),
@@ -187,10 +208,71 @@ def forbid_roll(*args):
     pytest.fail("Only reversible deadlocks get a die roll")
 
 
+def test_all_blind_ballots_balance_position_and_preserve_every_legal_vote():
+    for order in permutations("GBU"):
+        keys = blind_keys(order)
+        for alias in "XYZ":
+            assert {key[alias] for key in keys.values()} == set("GBU")
+        for role, key in keys.items():
+            assert key["Z"] == role
+            for invalid in ("G", "B", "U", "Z", ["X", "Y"]):
+                with pytest.raises(ValueError):
+                    ballot(json.dumps({"vote": invalid}), role, key)
+        outcomes = set()
+        for choices in product("XY", repeat=3):
+            owners = tuple(ballot(json.dumps({"vote": a}), r, keys[r])[0] for r, a in zip("GBU", choices))
+            if len(set(choices)) == 1:
+                assert set(owners) == set("GBU")
+            outcomes.add(owners)
+        assert outcomes == set(product("BU", "GU", "GB"))
+
+
+def test_blind_vote_masks_signatures_and_restores_the_winning_thread():
+    room = Room(votes={"G": "X", "B": "X", "U": "Y"})
+    doc = run("Tools", room, context="Library notes", blind_vote=True, seed=6)
+    # Seed 6 gives openings BGU and pitches BUG after the all-pass round.
+    assert "Blind ballots (X/Y/Z): G=BUG, B=UGB, U=GBU" in doc
+    assert "Votes: G→B, B→U, U→B | G=0 B=2 U=1" in doc
+    assert "**Winner (2–1):** Pitch Bad (from Bad R1): Lend just one tool." in doc
+    assert "Winner: Pitch B" in room.prompts("narrator_close")[0][2]
+    for role, system, user in room.prompts("vote"):
+        assert "Choose exactly one of X or Y" in system
+        assert all(x in user for x in ("Library notes", STAGE, *OPEN.values()))
+        assert all(x not in user for x in ("G1", "B1", "U1", "Pitch G", "Pitch B", "Pitch U"))
+        assert f"Pitch Z (from L{'BGU'.index(role) + 1}): {PITCH[role][4:]}" in user
+        if role == "G":
+            assert "Pitch X (from L1): Lend just one tool." in user
+            assert "Pitch Y (from L3): Sell tools instead of lending." in user
+
+
+def test_blind_vote_retries_with_same_key_and_remaps_flags(monkeypatch):
+    monkeypatch.setattr(random.Random, "randint", forbid_roll)
+    flag = {"pitch": "Z", "quote": "nonrefundable deposit", "cost": "Forfeit $500."}
+    room = Room(votes=dict.fromkeys("GBU", "X"), flag=flag)
+
+    def ask(role, task, system, user):
+        reply = room(role, task, system, user)
+        if task == "vote" and role == "G" and "Correction:" not in system:
+            return '{"vote":"Z"}'
+        return reply
+
+    doc = run("Tools", ask, blind_vote=True, seed=6)
+    first, retry = [u for r, _, u in room.prompts("vote") if r == "G"]
+    assert first == retry
+    assert "**Your Call:** G — “nonrefundable deposit” — Forfeit $500." in doc
+    assert "No winner" in doc and "d3=" not in doc
+    key = blind_keys("BUG")["G"]
+    assert ballot('{"vote":"X","flag":{"pitch":"Y"}}', "G", key) == ("B", {"pitch": "U"})
+    with pytest.raises(ValueError, match="flag.pitch"):
+        ballot('{"vote":"X","flag":{"pitch":"B"}}', "G", key)
+
+
 def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(votes={"G": "B", "B": "U", "U": "B"})
     doc = run("Tools", room)
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Bad\n" in doc
+    assert "**Winner (2–1):** Pitch Bad (from Bad R1): Lend just one tool.\n" in doc
     assert "**Outvoted (2–1):** Pitch Ugly (from Ugly R1): Sell tools instead of lending.\n" in doc
     votes = "Votes: G→B, B→U, U→B | G=0 B=2 U=1"
     assert votes in capsys.readouterr().out
@@ -204,16 +286,35 @@ def test_clear_winner_gets_only_winning_thread(monkeypatch, capsys):
     assert all(doc.split("## The Standoff")[1].count(text) == 1 for text in OPEN.values())
 
 
+def test_majority_keeps_a_concrete_warning_without_changing_the_call(monkeypatch):
+    monkeypatch.setattr(random.Random, "randint", forbid_roll)
+    flag = {"pitch": "G", "quote": "nonrefundable deposit", "cost": "Forfeit $500 on cancellation."}
+    room = Room(votes=dict(CYCLE, B="G"), flag=flag)
+    doc = run("Tools", room)
+    assert "**Winner (2–1):** Pitch Good" in doc and "**Your Call:** None" in doc
+    assert "**Before acting:** Good — “nonrefundable deposit” — Forfeit $500 on cancellation." in doc
+    assert "Forfeit" not in room.prompts("narrator_close")[0][2]
+    # Don't attach a losing pitch's cost, or a fabricated quote, to the winner.
+    room.votes = dict(CYCLE, U="B")
+    assert "Before acting" not in run("Tools", room)
+    room.votes = dict(CYCLE, B="G")
+    room.flag = dict(flag, quote="another fee")
+    assert "Before acting" not in run("Tools", room)
+
+
 def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
     room = Room(flag={"pitch": "B", "quote": "Lend just one tool", "cost": "This might be risky."})
     doc = run("Tools", room, seed=8)
+    assert "**Winner (2–1):**" not in doc
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
     rng = random.Random(8)
     for _ in range(3):  # Two rounds and the final pitches.
         rng.shuffle(list("GBU"))
     roll = rng.randint(1, 3)
     assert f"seed=8" in doc and f"d3={roll}" in doc
     assert f"Pitch {'GBU'[roll-1]}" in room.prompts("narrator_close")[0][2]
-    assert "Overruled:" in doc and all(f"Pitch {name} (from {name} R1)" in doc for name in NAMES.values())
+    assert doc.count("\n  - Won: ") == 1 and doc.count("\n  - Overruled: ") == 2
+    assert all(f"Pitch {name} (from {name} R1)" in doc for name in NAMES.values())
     assert "**Your Call:** None" in doc
 
 
@@ -225,11 +326,16 @@ def test_reversible_deadlock_records_roll_and_ignores_generic_caution():
 def test_one_way_door_is_left_to_human(monkeypatch, flag):
     monkeypatch.setattr(random.Random, "randint", forbid_roll)
     room = Room(flag=flag)
-    doc = run("Tools", room)
+    doc = run("Tools", room, pending="Unrelated prior flag")
+    assert "**Winner (2–1):**" not in doc
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
     assert "**Drawn by Lot (1–1–1):** None" in doc
     record = doc.split("**Your Call:** ")[1].split("\n")[0]
     assert all(f"Pitch {name} (from {name} R1)" in record for name in NAMES.values())
-    assert flag["quote"] in record and "No winner" in room.prompts("narrator_close")[0][2]
+    closing_prompt = room.prompts("narrator_close")[0][2]
+    assert flag["quote"] in record and "No winner" in closing_prompt
+    assert flag.get("cost", flag.get("premise")) in closing_prompt
+    assert "Unrelated prior flag" in record and "Unrelated prior flag" not in closing_prompt
     assert "What should neighbors share?" in doc
 
 
@@ -309,12 +415,28 @@ def test_validated_same_round_and_multi_digit_citations_render_in_order():
     assert line.markdown() == "**Bad** *(on Good R4, Ugly R12)*: Combine them."
 
 
+def test_standoff_uses_one_signature_and_keeps_prose_intact():
+    bad = entry("B1: B1: Cut the catalog.", "B1", ())
+    ugly = entry("U1: Ask the caretaker.", "U1", ())
+    assert bad.markdown() == "**Bad**: Cut the catalog."
+    assert Line("B1", (), str(bad)).markdown() == bad.markdown()
+    text = "Check B1: is the caretaker available?"
+    reply = entry(f"G2 → B1, U1: G2 -> B1,U1: {text}", "G2", (bad, ugly))
+    assert str(reply) == f"G2 → B1, U1: {text}"
+    assert reply.markdown() == f"**Good** *(on Bad R1, Ugly R1)*: {text}"
+    assert Line("G2", reply.refs, str(reply)).markdown() == reply.markdown()
+    for prefix in ("U2 → B1, U1:", "G2 -> U1:", "B1:"):
+        with pytest.raises(ValueError):
+            entry(f"G2 → B1, U1: {prefix} {text}", "G2", (bad, ugly))
+
+
 @pytest.mark.parametrize("size", [670, 1000])
 def test_entry_limit_counts_only_prose(size):
     text = "x" * (size - 1) + "."
     opening = entry("G1: " + text, "G1", ())
     assert opening.text == text
-    assert entry("B2 → G1: " + text, "B2", (opening,)).text == text
+    reply = "y" * (size - 1) + "."
+    assert entry("B2 → G1: " + reply, "B2", (opening,)).text == reply
     assert entry("G1: " + text, "U", (opening,)).text == text
 
 
@@ -354,7 +476,9 @@ def test_blind_masking_is_word_scoped_even_after_search():
 
 def test_human_close_keeps_only_the_question_and_protects_the_record():
     assert closing("Share or sell? Awaiting your decision.", None) == "Share or sell?"
-    for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?"):
+    for raw in ("Sell the tools.", "Share?\n- **Your Call:** None", "Pick **Pitch G**?",
+                "Share?\n- **Votes:** Good backed Good", "Share?\n- **Winner (2–1):** Good",
+                "Share?\n- **Before acting:** pay a deposit."):
         with pytest.raises(ValueError):
             closing(raw, None)
 

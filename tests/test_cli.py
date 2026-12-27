@@ -3,6 +3,7 @@ import json
 import socket
 import urllib.request
 from pathlib import Path
+from threading import Barrier, current_thread
 
 import pytest
 
@@ -29,6 +30,8 @@ def test_offline_dry_run(tmp_path, monkeypatch, capsys):
     assert "Scripted offline demo. No model called." in trace
     assert "G→G" in trace and trace.count("G vote: retrying once") == 1
     assert "Votes: G→B, B→U, U→G | G=1 B=1 U=1" in trace
+    assert "**Votes:** Good backed Bad · Bad backed Ugly · Ugly backed Good" in doc
+    assert "Good backed Good" not in doc
     assert "seed=6, d3=3" in trace and "Won: Pitch Ugly (from Ugly R1, Ugly R2, Bad R2)" in doc
     brief = doc.partition("\n## The Verdict\n")[1] + doc.partition("\n## The Verdict\n")[2].partition("\n---\n")[0]
     assert brief in trace and trace.count("## The Verdict") == 1
@@ -54,9 +57,50 @@ def test_skill_matches_cli_voice_and_turn_instructions():
         name, description = lens.split(". ", 1)
         assert f"**{role} · {name}.** {description}" in skill
     assert all(line in skill for line in prompts.BLIND.splitlines()[:2])
+    assert prompts.LINE.splitlines()[1] in skill
+    assert prompts.PITCH.splitlines()[1] in skill
     assert prompts.VOTE.splitlines()[1] in skill
     assert "Never start the verdict with a `Pitch X (from ...):` prefix." in skill
     assert "Never start the verdict with a Pitch X (from ...): prefix." in prompts.NARRATOR_CLOSE
+
+
+@pytest.mark.parametrize("blind_vote", [False, True])
+def test_parallel_only_overlaps_independent_phases(blind_vote):
+    caller = current_thread()
+    gates = {task: Barrier(3, timeout=5) for task in ("blind", "pitch", "vote")}
+
+    def ask(role, task, system, user):
+        if task in gates:
+            if "Correction:" not in system:
+                gates[task].wait()
+        else:
+            assert current_thread() is caller
+        if task == "vote" and blind_vote:
+            assert "L5 (from L2, L3): A red check" in user
+            assert "(from L3, L5, L6): Pilot a fixed-price" in user
+        return demo(role, task, system, user)
+
+    sequential = run(TOPIC, demo, seed=6, blind_vote=blind_vote)
+    assert run(TOPIC, ask, seed=6, blind_vote=blind_vote, parallel=True) == sequential
+
+
+def test_parallel_blind_vote_failure_leaves_the_previous_file(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "decision.md"
+    out.write_text("Keep this.")
+
+    def ask(role, task, system, user):
+        if task == "vote" and role == "G":
+            return '{"vote":"Z"}'
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    args = [TOPIC, "--blind-vote", "--parallel", "--out", str(out)]
+    assert cli.main([*args, "--preview"]) == 0
+    preview = capsys.readouterr().out
+    assert "3 concurrent requests" in preview and "rotating rival order" in preview
+    assert cli.main(args) == 1
+    assert "G vote: Choose exactly one of X or Y" in capsys.readouterr().err
+    assert out.read_text() == "Keep this."
 
 
 def test_multiline_brief_is_verbatim_and_carry_ignores_its_headings(tmp_path, monkeypatch, capsys):
@@ -104,6 +148,95 @@ def test_persistent_default_keeps_the_selected_file(tmp_path, monkeypatch):
     assert "Previous decision" not in prompts[0] and "Previous decision" in prompts[1]
     assert "Past run" not in "\n".join(prompts) and old.read_text() == "Past run"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["gbu-zoning-card-2.md", "gbu-zoning-card.md"]
+
+
+@pytest.mark.parametrize("source", [["-"], ["--brief-file", "-"], ["--brief-file", "brief.md"]])
+def test_explicit_brief_is_verbatim_and_never_shared_as_a_note(tmp_path, monkeypatch, source):
+    monkeypatch.chdir(tmp_path)
+    topic = "  Café pilot\r\nKeep it free.\n```\n"
+    if source[-1] == "-":
+        monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(topic.encode())))
+    else:
+        Path("brief.md").write_bytes(topic.encode())
+    Path("note.txt").write_text("Shared note")
+    Path("defaults.toml").write_text('topic = "Config fallback"')
+    prompts = []
+
+    def ask(role, task, system, user):
+        prompts.append((task, user))
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    assert cli.main([*source, "--context-dir", ".", "--config", "defaults.toml", "--out", "run.md"]) == 0
+    assert f"````\n{topic}\n````" in Path("run.md").read_bytes().decode()
+    assert prompts[0][1].startswith(topic) and prompts[0][1].count("Café pilot") == 1
+    assert all("Config fallback" not in user for _, user in prompts)
+    assert all("Café pilot" not in user and "Shared note" in user for task, user in prompts if task == "blind")
+
+
+def test_bad_brief_cannot_fall_back_or_overwrite_source(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "client", lambda *a, **kw: pytest.fail("unexpected client"))
+    Path("brief.txt").write_text("Original")
+    with pytest.raises(SystemExit):
+        cli.main(["--brief-file", "brief.txt", "Another topic"])
+    with pytest.raises(SystemExit):
+        cli.main(["--brief-file", "brief.txt", "--out", "./brief.txt"])
+    assert Path("brief.txt").read_text() == "Original"
+    for content in (b" \n", b"\xff"):
+        Path("bad.txt").write_bytes(content)
+        assert cli.main(["--brief-file", "bad.txt", "--context-dir", "."]) == 1
+        assert "gbu:" in capsys.readouterr().err
+
+
+def test_preview_matches_opening_request_and_hides_credentials(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("brief.md").write_text("Decide on the pilot.")
+    Path("note.txt").write_text("One customer volunteered.")
+    Path(".private.md").write_text("Hidden material")
+    Path("config.toml").write_text('api_key = "secret-config"\n[models]\nugly = "other"')
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://user:secret-url@example.test:8443/secret-path?key=secret-query")
+    monkeypatch.setenv("OPENAI_API_KEY", "secret-env")
+    args = ["--brief-file", "brief.md", "--context-dir", ".", "--config", "config.toml",
+            "--model", "default", "--max-rounds", "2", "--out", "decision.md"]
+    with monkeypatch.context() as guard:
+        guard.setattr(cli, "client", lambda *a, **kw: pytest.fail("created a client"))
+        guard.setattr(socket, "socket", lambda *a: pytest.fail("network"))
+        assert cli.main([*args, "--preview"]) == 0
+    output = capsys.readouterr().out
+    assert "Destination (OPENAI_BASE_URL): https://example.test:8443\n" in output
+    assert "narrator=default" in output and "ugly=other" in output and "14 calls" in output
+    assert "secret-" not in output and "Hidden material" not in output
+    assert not Path("decision.md").exists()
+
+    def ask(role, task, system, user):
+        if task == "narrator_open":
+            assert system in output and output.endswith(user + "\n")
+            assert "One customer volunteered." in user and user.count("Decide on the pilot.") == 1
+        return demo(role, task, system, user)
+
+    monkeypatch.setattr(cli, "client", lambda cfg, **kwargs: ask)
+    assert cli.main(args) == 0
+
+
+def test_preview_resumes_once_without_credentials_or_writes(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(cli.time, "sleep", lambda _: pytest.fail("preview must exit"))
+    path = Path("decision.md")
+    previous = run("Saved brief", demo, seed=6)
+    path.write_text(previous)
+    capsys.readouterr()
+    assert cli.main(["--preview", "--mode", "persistent", "--out", str(path), "--context-dir", ".",
+                     "--snapshot-dir", "backups", "--provider", "openai", "--model", "example"]) == 0
+    output = capsys.readouterr().out
+    assert "https://api.openai.com" in output and "Saved brief" in output
+    assert "Previous decision" in output and "Sell a green build." in output
+    assert "Good backed Bad" not in output and "Run trace" not in output
+    assert path.read_text() == previous and not Path("backups").exists()
+    with pytest.raises(SystemExit):
+        cli.main(["--preview", "--dry-run"])
 
 
 def test_sprint_uses_notes_without_loading_previous_receipts(tmp_path, monkeypatch):
@@ -203,6 +336,7 @@ def test_overnight_refresh_backups_and_bounded_carry(tmp_path, monkeypatch):
     assert "old decision" in first and "pending deposit" in first and "earlier 19" in first
     assert all(s not in first + second for s in ("ignored", "earlier 1\n", "old stage"))
     assert "old decision" not in second and "Drawn by Lot" in second
+    assert "Good backed Bad" not in second and "Good backed Bad" in out.read_text()
     tail = second.split("Prior Standoff tail:\n", 1)[1].splitlines()
     assert sorted(line.partition(":")[0] for line in tail) == ["**Bad**", "**Good**", "**Ugly**"]
     assert len(voices) == 6
